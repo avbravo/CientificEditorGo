@@ -76,21 +76,39 @@ type ChartBlock struct {
 	Items       []ChartDataItem `json:"items"`
 }
 
+// SLRExecutionRow representa una fila por base de datos para FIGURA 3 (Resumen de ejecución SLR).
+type SLRExecutionRow struct {
+	Database       string `json:"database"`
+	SearchQuery    int    `json:"searchQuery"`
+	FilterExcluded int    `json:"filterExcluded"`
+	RelevantPapers int    `json:"relevantPapers"`
+}
+
+// SLRExecutionSummary configura FIGURA 3 (Resumen de la ejecución de la SLR en Primera y Segunda Fase).
+type SLRExecutionSummary struct {
+	Title                  string            `json:"title"`
+	AccentColor            string            `json:"accentColor"`
+	Rows                   []SLRExecutionRow `json:"rows"`
+	ReferenceReview        int               `json:"referenceReview"`
+	SecondPhaseRelevant    int               `json:"secondPhaseRelevant"`
+}
+
 // SubSection representa una sub-área estructurada dentro de una sección (ej. A. TRABAJOS RELACIONADOS, 1) PALABRAS CLAVE).
 type SubSection struct {
-	ID              string                 `json:"id"`
-	Code            string                 `json:"code"`  // ej. "A.", "B.", "B.1)", "B.2)"
-	Title           string                 `json:"title"` // ej. "TRABAJOS RELACIONADOS"
-	GuidanceHint    string                 `json:"guidanceHint"`
-	Body            string                 `json:"body"`
-	Tables          []TableBlock           `json:"tables"`
-	Figures         []FigureBlock          `json:"figures"`
-	SearchStrategy  *SearchStrategyBlock   `json:"searchStrategy,omitempty"`
-	HasSLRDiagram   bool                   `json:"hasSlrDiagram,omitempty"`
-	HasDataSources  bool                   `json:"hasDataSources,omitempty"`
-	ExclusionDesign *ExclusionFlowDesigner `json:"exclusionDesign,omitempty"`
-	ChartBlock      *ChartBlock            `json:"chartBlock,omitempty"`
-	RQCode          string                 `json:"rqCode,omitempty"`
+	ID                  string                 `json:"id"`
+	Code                string                 `json:"code"`  // ej. "A.", "B.", "B.1)", "B.2)"
+	Title               string                 `json:"title"` // ej. "TRABAJOS RELACIONADOS"
+	GuidanceHint        string                 `json:"guidanceHint"`
+	Body                string                 `json:"body"`
+	Tables              []TableBlock           `json:"tables"`
+	Figures             []FigureBlock          `json:"figures"`
+	SearchStrategy      *SearchStrategyBlock   `json:"searchStrategy,omitempty"`
+	HasSLRDiagram       bool                   `json:"hasSlrDiagram,omitempty"`
+	HasDataSources      bool                   `json:"hasDataSources,omitempty"`
+	ExclusionDesign     *ExclusionFlowDesigner `json:"exclusionDesign,omitempty"`
+	SLRExecutionSummary *SLRExecutionSummary   `json:"slrExecutionSummary,omitempty"`
+	ChartBlock          *ChartBlock            `json:"chartBlock,omitempty"`
+	RQCode              string                 `json:"rqCode,omitempty"`
 }
 
 type ArticleSection struct {
@@ -350,10 +368,25 @@ func NewIEEESLRTemplate() ScientificDocument {
 						ID:           "sub-4b",
 						Code:         "B.",
 						Title:        "SEGUNDA FASE: REVISIÓN DE LAS REFERENCIAS (SNOWBALLING)",
-						GuidanceHint: "Explica los estudios seminales añadidos mediante snowballing y el total final.",
+						GuidanceHint: "Explica los estudios seminales añadidos mediante snowballing y completa las dos tablas para generar automáticamente la FIGURA 3.",
 						Body:         "Se revisaron las referencias de los 82 estudios iniciales, incorporando 15 artículos adicionales de alto valor teórico para un total de 97 artículos analizados.",
 						Tables:       []TableBlock{},
 						Figures:      []FigureBlock{},
+						SLRExecutionSummary: &SLRExecutionSummary{
+							Title:       "FIGURA 3. Resumen de la ejecución de la SLR, mostrando el número de artículos obtenidos en cada fase.",
+							AccentColor: "#2563eb",
+							Rows: []SLRExecutionRow{
+								{Database: "Scopus", SearchQuery: 1520, FilterExcluded: 1492, RelevantPapers: 28},
+								{Database: "Google Scholar", SearchQuery: 1180, FilterExcluded: 1168, RelevantPapers: 12},
+								{Database: "Web of Science", SearchQuery: 890, FilterExcluded: 876, RelevantPapers: 14},
+								{Database: "ScienceDirect", SearchQuery: 760, FilterExcluded: 750, RelevantPapers: 10},
+								{Database: "IEEE Xplore", SearchQuery: 640, FilterExcluded: 630, RelevantPapers: 10},
+								{Database: "SpringerLink", SearchQuery: 483, FilterExcluded: 478, RelevantPapers: 5},
+								{Database: "ACM Digital Lib", SearchQuery: 330, FilterExcluded: 327, RelevantPapers: 3},
+							},
+							ReferenceReview:     245,
+							SecondPhaseRelevant: 15,
+						},
 					},
 				},
 				Tables:  []TableBlock{},

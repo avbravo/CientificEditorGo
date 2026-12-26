@@ -248,6 +248,7 @@ function renderSubBlocks(sec) {
       ${sub.hasDataSources ? renderDataSourcesEditor(si) : ""}
       ${sub.hasSlrDiagram ? renderSLRDiagramGenerator(sub, si) : ""}
       ${sub.exclusionDesign ? renderExclusionChartDesigner(sub, si) : ""}
+      ${sub.slrExecutionSummary ? renderSLRExecutionDesigner(sub, si) : ""}
       ${sub.chartBlock ? renderChartBlockDesigner(sub, si) : ""}
       ${renderSectionTables(sub, si)}
       ${renderSectionFigures(sub, si)}
@@ -291,7 +292,7 @@ function renderDataSourcesEditor(si) {
   return `
     <div style="margin-top:10px; padding:10px; border:1px dashed var(--accent); border-radius:9px; background:var(--bg-card);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <strong style="font-size:12.5px;">🗄 Bases de Datos Científicas (alimentan automáticamente FIGURA 1 y FIGURA 2)</strong>
+        <strong style="font-size:12.5px;">🗄 Bases de Datos Científicas (alimentan automáticamente FIGURA 1, FIGURA 2 y FIGURA 3)</strong>
         <button class="btn btn-sm" onclick="addDatabaseSource()">➕ Añadir Base de Datos</button>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
@@ -421,6 +422,253 @@ function downloadExclusionPNG(si) {
     const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     c.toBlob(b => { downloadBlob(b, "figura2_totales_exclusiones.png"); setStatus("✔ Descargado figura2_totales_exclusiones.png"); }, "image/png");
+  };
+  img.src = url;
+}
+
+/* ==================== DISEÑADOR FIGURA 3 (RESUMEN DE EJECUCIÓN SLR — FASE 1 Y FASE 2) ==================== */
+function syncSLRExecutionDatabases(s) {
+  if (!s) return;
+  const protoDbs = (STATE && STATE.protocol && Array.isArray(STATE.protocol.databases)) ? STATE.protocol.databases : [];
+  if (protoDbs.length === 0) return;
+  const oldByName = {};
+  for (const r of (s.rows || [])) {
+    oldByName[String(r.database || "").trim().toLowerCase()] = r;
+  }
+  s.rows = protoDbs.map((db, idx) => {
+    const name = String(db.name || `BD ${idx + 1}`).trim();
+    const prev = oldByName[name.toLowerCase()];
+    if (prev) {
+      return {
+        database: name,
+        searchQuery: Number(prev.searchQuery) || 0,
+        filterExcluded: Number(prev.filterExcluded) || 0,
+        relevantPapers: Number(prev.relevantPapers) || 0
+      };
+    }
+    const sq = Number(db.identified) || 0;
+    const rel = Number(db.selected) || 0;
+    return {
+      database: name,
+      searchQuery: sq,
+      filterExcluded: Math.max(0, sq - rel),
+      relevantPapers: rel
+    };
+  });
+}
+
+function renderSLRExecutionDesigner(sub, si) {
+  const s = sub.slrExecutionSummary;
+  syncSLRExecutionDatabases(s);
+  const p = `STATE.document.sections[selectedSection].subSections[${si}].slrExecutionSummary`;
+  const totSQ = (s.rows || []).reduce((a, r) => a + (Number(r.searchQuery) || 0), 0);
+  const totFilt = (s.rows || []).reduce((a, r) => a + (Number(r.filterExcluded) || 0), 0);
+  const totRel1 = (s.rows || []).reduce((a, r) => a + (Number(r.relevantPapers) || 0), 0);
+  const finalTotal = totRel1 + (Number(s.secondPhaseRelevant) || 0);
+
+  return `
+    <div style="margin-top:12px; padding:12px; border:1px solid var(--accent-2); border-radius:10px; background:var(--bg-card);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <strong style="font-size:12.5px;">📈 Diseñador FIGURA 3 — Resumen de la Ejecución de la SLR (Fase 1 + Snowballing)</strong>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="color" value="${esc(s.accentColor || '#2563eb')}" title="Color principal" oninput="${p}.accentColor=this.value; updateSLRExecutionLive(${si})" />
+          <button class="btn btn-sm" onclick="renderEditor()">🔄 Sincronizar BDs</button>
+          <button class="btn btn-sm btn-primary" onclick="downloadSLRExecutionSVG(${si})">⬇ SVG</button>
+          <button class="btn btn-sm btn-primary" onclick="downloadSLRExecutionPNG(${si})">⬇ PNG</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+        💡 Las bases de datos se cargan automáticamente desde <strong>Bases de Datos Científicas</strong> (III. Metodología). Ingresa los valores numéricos en ambas tablas para actualizar la gráfica en vivo (en el documento solo aparece la gráfica).
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">🖼 Título de la figura</label>
+        <input type="text" value="${esc(s.title)}" style="width:100%; font-size:12px;" oninput="${p}.title=this.value" />
+      </div>
+
+      <div style="font-size:11.5px; font-weight:700; margin:6px 0 4px 0;">Tabla 1: Primera Fase — Resultados por Base de Datos</div>
+      <table class="data-table" style="margin-bottom:10px;">
+        <tr>
+          <th>BASE DATOS</th>
+          <th style="width:130px">Search Query</th>
+          <th style="width:175px">Filter (Exclusion Criteria)</th>
+          <th style="width:130px">Relevant Papers</th>
+        </tr>
+        ${(s.rows || []).map((r, ri) => `
+          <tr>
+            <td><strong>${esc(r.database)}</strong></td>
+            <td><input type="number" min="0" value="${r.searchQuery}" style="width:100%" oninput="${p}.rows[${ri}].searchQuery=Math.max(0,+this.value||0); updateSLRExecutionLive(${si})" /></td>
+            <td><input type="number" min="0" value="${r.filterExcluded}" style="width:100%" oninput="${p}.rows[${ri}].filterExcluded=Math.max(0,+this.value||0); updateSLRExecutionLive(${si})" /></td>
+            <td><input type="number" min="0" value="${r.relevantPapers}" style="width:100%" oninput="${p}.rows[${ri}].relevantPapers=Math.max(0,+this.value||0); updateSLRExecutionLive(${si})" /></td>
+          </tr>
+        `).join("")}
+        <tr style="background:var(--bg); font-weight:700;">
+          <td>Total Primera Fase</td>
+          <td id="slr-exec-tot-sq-${si}">${totSQ}</td>
+          <td id="slr-exec-tot-filt-${si}">${totFilt}</td>
+          <td id="slr-exec-tot-rel1-${si}">${totRel1}</td>
+        </tr>
+      </table>
+
+      <div style="font-size:11.5px; font-weight:700; margin:6px 0 4px 0;">Tabla 2: Segunda Fase — Revisión de Referencias (Snowballing)</div>
+      <table class="data-table" style="margin-bottom:10px;">
+        <tr>
+          <th>Reference Review</th>
+          <th>Relevant Papers</th>
+          <th style="width:160px">Total Final Papers</th>
+        </tr>
+        <tr>
+          <td><input type="number" min="0" value="${s.referenceReview}" style="width:100%" oninput="${p}.referenceReview=Math.max(0,+this.value||0); updateSLRExecutionLive(${si})" /></td>
+          <td><input type="number" min="0" value="${s.secondPhaseRelevant}" style="width:100%" oninput="${p}.secondPhaseRelevant=Math.max(0,+this.value||0); updateSLRExecutionLive(${si})" /></td>
+          <td style="font-weight:700; color:var(--success);" id="slr-exec-tot-final-${si}">${finalTotal}</td>
+        </tr>
+      </table>
+
+      <div class="slr-diagram-box" id="slr-exec-live-${si}">${generateSLRExecutionSVG(s)}</div>
+    </div>
+  `;
+}
+
+function updateSLRExecutionLive(si) {
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (!sub || !sub.slrExecutionSummary) return;
+  const s = sub.slrExecutionSummary;
+  const totSQ = (s.rows || []).reduce((a, r) => a + (Number(r.searchQuery) || 0), 0);
+  const totFilt = (s.rows || []).reduce((a, r) => a + (Number(r.filterExcluded) || 0), 0);
+  const totRel1 = (s.rows || []).reduce((a, r) => a + (Number(r.relevantPapers) || 0), 0);
+  const finalTotal = totRel1 + (Number(s.secondPhaseRelevant) || 0);
+  const elSQ = document.getElementById(`slr-exec-tot-sq-${si}`);
+  const elF = document.getElementById(`slr-exec-tot-filt-${si}`);
+  const elR1 = document.getElementById(`slr-exec-tot-rel1-${si}`);
+  const elFin = document.getElementById(`slr-exec-tot-final-${si}`);
+  if (elSQ) elSQ.textContent = totSQ;
+  if (elF) elF.textContent = totFilt;
+  if (elR1) elR1.textContent = totRel1;
+  if (elFin) elFin.textContent = finalTotal;
+  const host = document.getElementById(`slr-exec-live-${si}`);
+  if (host) host.innerHTML = generateSLRExecutionSVG(s);
+}
+
+function generateSLRExecutionSVG(s) {
+  syncSLRExecutionDatabases(s);
+  const rows = s.rows || [];
+  const accent = s.accentColor || "#2563eb";
+  const totSQ = rows.reduce((a, r) => a + (Number(r.searchQuery) || 0), 0);
+  const totFilt = rows.reduce((a, r) => a + (Number(r.filterExcluded) || 0), 0);
+  const totRel1 = rows.reduce((a, r) => a + (Number(r.relevantPapers) || 0), 0);
+  const refRev = Number(s.referenceReview) || 0;
+  const rel2 = Number(s.secondPhaseRelevant) || 0;
+  const finalTotal = totRel1 + rel2;
+
+  const rowH = 38;
+  const topY = 74;
+  const rowsH = Math.max(1, rows.length) * rowH;
+  const totalY = topY + rowsH + 10;
+  const phase1H = rowsH + 108;
+  const W = 880;
+  const H = Math.max(380, totalY + 62);
+
+  const rowsSvg = rows.map((r, i) => {
+    const y = topY + i * rowH;
+    const cy = y + 14;
+    return `
+      <rect x="28" y="${y}" width="126" height="28" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+      <text x="91" y="${y + 18}" text-anchor="middle" font-size="10.5" font-family="Inter, sans-serif" font-weight="bold" fill="#0f172a">${esc(r.database)}</text>
+      <line x1="154" y1="${cy}" x2="180" y2="${cy}" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr3)"/>
+
+      <rect x="184" y="${y}" width="102" height="28" rx="6" fill="#dbeafe" stroke="${accent}" stroke-width="1.1"/>
+      <text x="235" y="${y + 18}" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#1e3a8a">${Number(r.searchQuery) || 0}</text>
+      <line x1="286" y1="${cy}" x2="314" y2="${cy}" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr3)"/>
+
+      <rect x="318" y="${y}" width="136" height="28" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.1"/>
+      <text x="386" y="${y + 18}" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#991b1b">${Number(r.filterExcluded) || 0}</text>
+      <line x1="454" y1="${cy}" x2="482" y2="${cy}" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr3)"/>
+
+      <rect x="486" y="${y}" width="104" height="28" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.1"/>
+      <text x="538" y="${y + 18}" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#166534">${Number(r.relevantPapers) || 0}</text>
+    `;
+  }).join("");
+
+  const p2X = 636;
+  const p2W = 224;
+  const p2Center = p2X + p2W / 2;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; max-width:${W}px; margin:0 auto;">
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <defs><marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker></defs>
+
+    <!-- Primera Fase -->
+    <rect x="14" y="14" width="592" height="${phase1H}" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5,4"/>
+    <text x="310" y="34" text-anchor="middle" font-size="12" font-family="Inter, sans-serif" font-weight="bold" fill="#1e3a8a">First Phase — Database Search &amp; Filtering</text>
+
+    <!-- Encabezados Fase 1 -->
+    <text x="91" y="58" text-anchor="middle" font-size="10.5" font-family="Inter, sans-serif" font-weight="bold" fill="#334155">Database</text>
+    <text x="235" y="58" text-anchor="middle" font-size="10.5" font-family="Inter, sans-serif" font-weight="bold" fill="#1e40af">Search Query</text>
+    <text x="386" y="58" text-anchor="middle" font-size="10.5" font-family="Inter, sans-serif" font-weight="bold" fill="#991b1b">Filter (Exclusion Criteria)</text>
+    <text x="538" y="58" text-anchor="middle" font-size="10.5" font-family="Inter, sans-serif" font-weight="bold" fill="#166534">Relevant Papers</text>
+
+    ${rowsSvg}
+
+    <!-- Fila de Totales Fase 1 -->
+    <line x1="28" y1="${totalY - 6}" x2="590" y2="${totalY - 6}" stroke="#cbd5e1" stroke-width="1.2"/>
+    <rect x="28" y="${totalY}" width="126" height="32" rx="7" fill="#334155"/>
+    <text x="91" y="${totalY + 20}" text-anchor="middle" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">TOTAL</text>
+
+    <rect x="184" y="${totalY}" width="102" height="32" rx="7" fill="${accent}"/>
+    <text x="235" y="${totalY + 20}" text-anchor="middle" font-size="12" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">${totSQ}</text>
+
+    <rect x="318" y="${totalY}" width="136" height="32" rx="7" fill="#dc2626"/>
+    <text x="386" y="${totalY + 20}" text-anchor="middle" font-size="12" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">${totFilt}</text>
+
+    <rect x="486" y="${totalY}" width="104" height="32" rx="7" fill="#16a34a"/>
+    <text x="538" y="${totalY + 20}" text-anchor="middle" font-size="12.5" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">${totRel1}</text>
+
+    <!-- Flecha de Fase 1 a Fase 2 -->
+    <path d="M 590 ${totalY + 16} L 616 ${totalY + 16} L 616 112 L ${p2X + 14} 112" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+    <!-- Segunda Fase (Snowballing) -->
+    <rect x="${p2X}" y="14" width="${p2W}" height="${phase1H}" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-dasharray="5,4"/>
+    <text x="${p2Center}" y="34" text-anchor="middle" font-size="12" font-family="Inter, sans-serif" font-weight="bold" fill="#166534">Second Phase (Snowballing)</text>
+
+    <rect x="${p2X + 18}" y="82" width="${p2W - 36}" height="58" rx="9" fill="#dbeafe" stroke="${accent}" stroke-width="1.4"/>
+    <text x="${p2Center}" y="106" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#1e3a8a">Reference Review</text>
+    <text x="${p2Center}" y="128" text-anchor="middle" font-size="15" font-family="Inter, sans-serif" font-weight="bold" fill="#0f172a">${refRev}</text>
+
+    <line x1="${p2Center}" y1="140" x2="${p2Center}" y2="176" stroke="#334155" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+    <rect x="${p2X + 18}" y="180" width="${p2W - 36}" height="58" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+    <text x="${p2Center}" y="204" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#78350f">Relevant Papers (Fase 2)</text>
+    <text x="${p2Center}" y="226" text-anchor="middle" font-size="15" font-family="Inter, sans-serif" font-weight="bold" fill="#78350f">+${rel2}</text>
+
+    <line x1="${p2Center}" y1="238" x2="${p2Center}" y2="274" stroke="#334155" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+    <rect x="${p2X + 14}" y="278" width="${p2W - 28}" height="68" rx="10" fill="#059669" stroke="#065f46" stroke-width="1.5"/>
+    <text x="${p2Center}" y="302" text-anchor="middle" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#d1fae5">Final Relevant Papers</text>
+    <text x="${p2Center}" y="328" text-anchor="middle" font-size="19" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">${finalTotal}</text>
+    <text x="${p2Center}" y="341" text-anchor="middle" font-size="9.5" font-family="Inter, sans-serif" fill="#d1fae5">(${totRel1} Fase 1 + ${rel2} Fase 2)</text>
+  </svg>`;
+}
+
+function downloadSLRExecutionSVG(si) {
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (!sub || !sub.slrExecutionSummary) return;
+  downloadBlob(new Blob([generateSLRExecutionSVG(sub.slrExecutionSummary)], { type: "image/svg+xml" }), "figura3_resumen_ejecucion_slr.svg");
+  setStatus("✔ Descargado figura3_resumen_ejecucion_slr.svg");
+}
+
+function downloadSLRExecutionPNG(si) {
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (!sub || !sub.slrExecutionSummary) return;
+  const svgStr = generateSLRExecutionSVG(sub.slrExecutionSummary);
+  const vb = svgStr.match(/viewBox="0 0 (\d+) (\d+)"/);
+  const vw = vb ? parseInt(vb[1], 10) : 880;
+  const vh = vb ? parseInt(vb[2], 10) : 410;
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = vw * 2; c.height = vh * 2;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    c.toBlob(b => { downloadBlob(b, "figura3_resumen_ejecucion_slr.png"); setStatus("✔ Descargado figura3_resumen_ejecucion_slr.png"); }, "image/png");
   };
   img.src = url;
 }
@@ -658,7 +906,25 @@ function getResearchQuestionsFromTable2() {
     .filter(q => q.code || q.description);
 }
 
+function upgradeLegacySectionIV() {
+  if (!STATE || !STATE.document || !Array.isArray(STATE.document.sections)) return;
+  const secIV = STATE.document.sections.find(s => s.code === "IV" || s.id === "sec-4");
+  if (!secIV || !Array.isArray(secIV.subSections)) return;
+  const sub4b = secIV.subSections.find(s => s.id === "sub-4b" || /SNOWBALLING|SEGUNDA\s+FASE/i.test(s.title || ""));
+  if (sub4b && !sub4b.slrExecutionSummary) {
+    sub4b.slrExecutionSummary = {
+      title: "FIGURA 3. Resumen de la ejecución de la SLR, mostrando el número de artículos obtenidos en cada fase.",
+      accentColor: "#2563eb",
+      rows: [],
+      referenceReview: 245,
+      secondPhaseRelevant: 15
+    };
+    syncSLRExecutionDatabases(sub4b.slrExecutionSummary);
+  }
+}
+
 function upgradeLegacySectionV() {
+  upgradeLegacySectionIV();
   if (!STATE || !STATE.document || !Array.isArray(STATE.document.sections)) return;
   const secV = STATE.document.sections.find(s => s.code === "V" || s.id === "sec-5");
   if (!secV || !Array.isArray(secV.subSections)) return;
@@ -1152,6 +1418,7 @@ function renderStatsAndLinter() {
 function selectSection(idx) {
   selectedSection = idx;
   const sec = STATE && STATE.document && STATE.document.sections[idx];
+  if (sec && sec.code === "IV") upgradeLegacySectionIV();
   if (sec && sec.code === "V") syncRQResultSections(false);
   if (sec && sec.code === "VI") syncRQDiscussionSections(false);
   renderEditor();
@@ -1764,6 +2031,22 @@ async function collectExportImages() {
       images.push({ key: "exclusion_chart", filename: "figura2_totales_exclusiones.png", dataUrl: excPng });
     }
   }
+  // 2b. Diagrama FIGURA 3 (Resumen de Ejecución SLR en IV.B) si existe
+  let execSummary = null;
+  for (const sec of STATE.document.sections) {
+    for (const sub of (sec.subSections || [])) {
+      if (sub.slrExecutionSummary) execSummary = sub.slrExecutionSummary;
+    }
+  }
+  if (execSummary) {
+    const execSvg = generateSLRExecutionSVG(execSummary);
+    const execVb = execSvg.match(/viewBox="0 0 (\d+) (\d+)"/);
+    const execH = execVb ? Math.round((1400 * parseInt(execVb[2], 10)) / parseInt(execVb[1], 10)) : 650;
+    const execPng = await svgStringToPngDataURL(execSvg, 1400, execH);
+    if (execPng) {
+      images.push({ key: "slr_exec_summary", filename: "figura3_resumen_ejecucion_slr.png", dataUrl: execPng });
+    }
+  }
   // 3. Gráficas de barras (por año) y pastel (por tipo) en subsecciones
   for (const sec of STATE.document.sections) {
     for (const sub of (sec.subSections || [])) {
@@ -1959,6 +2242,7 @@ function renderArticlePreview() {
       ) : ""}
       ${sub.hasSlrDiagram ? `<div style="margin:12px 0; text-align:center;">${generateSLRDiagramSVG()}<div class="paper-caption">FIGURA 1. Diagrama del procedimiento de búsqueda para la ejecución de la SLR.</div></div>` : ""}
       ${sub.exclusionDesign ? `<div style="margin:12px 0; text-align:center;">${generateExclusionChartSVG(sub.exclusionDesign)}<div class="paper-caption">${esc(sub.exclusionDesign.title)}</div></div>` : ""}
+      ${sub.slrExecutionSummary ? `<div style="margin:12px 0; text-align:center;">${generateSLRExecutionSVG(sub.slrExecutionSummary)}<div class="paper-caption">${esc(sub.slrExecutionSummary.title)}</div></div>` : ""}
       ${sub.chartBlock ? `<div style="margin:12px 0; text-align:center;">${generateChartBlockSVG(sub.chartBlock)}<div class="paper-caption">${esc(sub.chartBlock.title)}</div></div>` : ""}
       ${(sub.tables || []).map(renderTblHtml).join("")}
       ${renderFigsHtml(sub.figures)}

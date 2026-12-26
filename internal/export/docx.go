@@ -221,6 +221,11 @@ func buildDocumentXML(
 					embedImg(img, sub.ExclusionDesign.Title)
 				}
 			}
+			if sub.SLRExecutionSummary != nil {
+				if img, ok := ResolveImage(images, "slr_exec_summary", ""); ok {
+					embedImg(img, sub.SLRExecutionSummary.Title)
+				}
+			}
 			if sub.ChartBlock != nil {
 				if img, ok := ResolveImage(images, "chart_"+sub.ID, ""); ok {
 					embedImg(img, sub.ChartBlock.Title)

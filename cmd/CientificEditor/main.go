@@ -14,7 +14,8 @@ import (
 
 func main() {
 	port := flag.Int("port", 8787, "Puerto local del servidor CientificEditor")
-	noBrowser := flag.Bool("no-browser", false, "No abrir automáticamente la ventana de aplicación")
+	noBrowser := flag.Bool("no-browser", false, "No abrir automáticamente el navegador")
+	browserMode := flag.Bool("browser", false, "Abrir en una pestaña normal del navegador predeterminado")
 	flag.Parse()
 
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
@@ -33,12 +34,22 @@ func main() {
 	if !*noBrowser {
 		go func() {
 			time.Sleep(300 * time.Millisecond)
-			openDesktopWindow(url)
+			if *browserMode {
+				openInBrowser(url)
+			} else {
+				openDesktopWindow(url)
+			}
 		}()
 	}
 
 	if err := http.Serve(ln, server.NewMux()); err != nil {
 		log.Fatalf("Error en servidor HTTP: %v", err)
+	}
+}
+
+func openInBrowser(url string) {
+	if runtime.GOOS == "linux" {
+		_ = exec.Command("xdg-open", url).Start()
 	}
 }
 

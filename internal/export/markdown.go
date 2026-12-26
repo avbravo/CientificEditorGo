@@ -146,6 +146,12 @@ func buildMarkdownWithImages(
 					fmt.Fprintf(&b, "![%s](images/%s)\n*%s*\n\n", sub.ExclusionDesign.Title, img.Filename, sub.ExclusionDesign.Title)
 				}
 			}
+			if sub.SLRExecutionSummary != nil {
+				if img, ok := ResolveImage(images, "slr_exec_summary", ""); ok {
+					used = append(used, img)
+					fmt.Fprintf(&b, "![%s](images/%s)\n*%s*\n\n", sub.SLRExecutionSummary.Title, img.Filename, sub.SLRExecutionSummary.Title)
+				}
+			}
 			if sub.ChartBlock != nil {
 				if img, ok := ResolveImage(images, "chart_"+sub.ID, ""); ok {
 					used = append(used, img)

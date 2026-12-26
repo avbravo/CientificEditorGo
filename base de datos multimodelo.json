@@ -333,7 +333,51 @@
             "guidanceHint": "Explica los estudios seminales añadidos mediante snowballing y el total final.",
             "body": "Se revisaron las referencias de los 82 estudios iniciales, incorporando 15 artículos adicionales de alto valor teórico para un total de 97 artículos analizados.",
             "tables": [],
-            "figures": []
+            "figures": [],
+            "slrExecutionSummary": {
+              "title": "FIGURA 3. Resumen de la ejecución de la SLR, mostrando el número de artículos obtenidos en cada fase.",
+              "accentColor": "#2563eb",
+              "rows": [
+                {
+                  "database": "Scopus",
+                  "searchQuery": 1293,
+                  "filterExcluded": 1264,
+                  "relevantPapers": 29
+                },
+                {
+                  "database": "Web of Science",
+                  "searchQuery": 37,
+                  "filterExcluded": 34,
+                  "relevantPapers": 3
+                },
+                {
+                  "database": "SpringerLink",
+                  "searchQuery": 225,
+                  "filterExcluded": 219,
+                  "relevantPapers": 6
+                },
+                {
+                  "database": "ScienceDirect",
+                  "searchQuery": 488,
+                  "filterExcluded": 470,
+                  "relevantPapers": 18
+                },
+                {
+                  "database": "IEEE Xplore",
+                  "searchQuery": 153,
+                  "filterExcluded": 147,
+                  "relevantPapers": 6
+                },
+                {
+                  "database": "ACM Digital Lib",
+                  "searchQuery": 27,
+                  "filterExcluded": 20,
+                  "relevantPapers": 7
+                }
+              ],
+              "referenceReview": 245,
+              "secondPhaseRelevant": 15
+            }
           }
         ],
         "tables": [],
@@ -364,7 +408,7 @@
               "items": [
                 {
                   "label": "2014",
-                  "value": 11
+                  "value": 6
                 },
                 {
                   "label": "2015",
@@ -475,16 +519,83 @@
       {
         "id": "sec-6",
         "code": "VI",
-        "title": "DISCUSIÓN Y AMENAZAS A LA VALIDEZ",
+        "title": "DISCUSIÓN DE LOS HALLAZGOS DEL ESTADO DEL ARTE",
         "guidanceHint": "Discute los hallazgos por cada RQ y las amenazas a la validez (Estrategia de búsqueda, Selección, Extracción).",
         "body": "La convergencia entre SOA y microservicios (MSA) [7] resuelve la brecha de versatilidad identificada en la literatura.",
         "subSections": [
           {
-            "id": "sub-6a",
+            "id": "sub-6-rq1-1",
+            "code": "A.",
+            "title": "HALLAZGOS RELACIONADOS CON RQ1",
+            "guidanceHint": "RQ1: ¿Qué arquitecturas y patrones de diseño cloud-native se emplean en sistemas de salud digital para integrar bases de datos multimodelo mediante estrategias de persistencia y programación políglota?",
+            "body": "",
+            "tables": [],
+            "figures": [],
+            "rqCode": "RQ1"
+          },
+          {
+            "id": "sub-6-rq2-2",
+            "code": "B.",
+            "title": "HALLAZGOS RELACIONADOS CON RQ2",
+            "guidanceHint": "RQ2: ¿Cómo se define y estructura el modelo distribuido de datos en el contexto cloud-native aplicable a entornos de salud?",
+            "body": "",
+            "tables": [],
+            "figures": [],
+            "rqCode": "RQ2"
+          },
+          {
+            "id": "sub-6-rq3-3",
+            "code": "C.",
+            "title": "HALLAZGOS RELACIONADOS CON RQ3",
+            "guidanceHint": "RQ3: ¿Qué estrategias y mecanismos de escalabilidad se aplican en entornos de bases de datos distribuidas bajo el paradigma de programación  políglotas?",
+            "body": "",
+            "tables": [],
+            "figures": [],
+            "rqCode": "RQ3"
+          },
+          {
+            "id": "sub-6-rq4-4",
             "code": "D.",
+            "title": "HALLAZGOS RELACIONADOS CON RQ4",
+            "guidanceHint": "RQ4: ¿De qué manera la computación distribuida interactúa y soporta las arquitecturas políglotas de almacenamiento en sistemas de alto rendimiento?",
+            "body": "",
+            "tables": [],
+            "figures": [],
+            "rqCode": "RQ4"
+          },
+          {
+            "id": "sub-6-threats",
+            "code": "E.",
             "title": "AMENAZAS A LA VALIDEZ",
-            "guidanceHint": "Mitigación de sesgos en estrategia de búsqueda, selección de estudios y extracción de datos.",
+            "guidanceHint": "Introduce las amenazas a la validez de la revisión y detalla cada una en las subsecciones 1), 2) y 3).",
             "body": "- **Estrategia de búsqueda:** mitigada consultando 7 bases de datos indexadas.\n- **Selección de estudios:** doble revisión independiente con índice Kappa de Cohen.\n- **Extracción de datos:** verificación cruzada por consenso entre autores.",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-6-threats-1",
+            "code": "1)",
+            "title": "ESTRATEGIA DE BÚSQUEDA",
+            "guidanceHint": "Amenazas y mitigación respecto a palabras clave, cadena booleana y bases de datos.",
+            "body": "",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-6-threats-2",
+            "code": "2)",
+            "title": "SELECCIÓN DE ESTUDIOS",
+            "guidanceHint": "Amenazas y mitigación respecto a criterios de exclusión (E1–E4), revisión por pares y Kappa de Cohen.",
+            "body": "",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-6-threats-3",
+            "code": "3)",
+            "title": "EXTRACCIÓN DE DATOS",
+            "guidanceHint": "Amenazas y mitigación respecto al formulario de extracción y verificación cruzada entre autores.",
+            "body": "",
             "tables": [],
             "figures": []
           }
@@ -922,17 +1033,6 @@
         "strokeColor": "#059669",
         "backgroundColor": "#d1fae5",
         "text": "3. Artículos Finales\n+ Snowballing"
-      },
-      {
-        "id": "e-1798319885628",
-        "type": "ellipse",
-        "x": 200,
-        "y": 268,
-        "width": 165,
-        "height": 72,
-        "strokeColor": "#059669",
-        "backgroundColor": "#d1fae5",
-        "text": "Nuevo bloque"
       }
     ]
   },
@@ -1009,8 +1109,8 @@
         "label": "Zhou (2016)",
         "title": "Big data driven smart energy management: From big data to big insights",
         "year": "2016",
-        "x": -301.0047846889952,
-        "y": 110.24000000000001,
+        "x": -189.203462259508,
+        "y": 91.11558521468723,
         "cluster": 0,
         "degree": 2
       },

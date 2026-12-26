@@ -159,6 +159,11 @@ func PDFWithImages(doc *core.ScientificDocument, entries []refs.ReferenceEntry, 
 					addImg(img, sub.ExclusionDesign.Title)
 				}
 			}
+			if sub.SLRExecutionSummary != nil {
+				if img, ok := ResolveImage(images, "slr_exec_summary", ""); ok {
+					addImg(img, sub.SLRExecutionSummary.Title)
+				}
+			}
 			if sub.ChartBlock != nil {
 				if img, ok := ResolveImage(images, "chart_"+sub.ID, ""); ok {
 					addImg(img, sub.ChartBlock.Title)
