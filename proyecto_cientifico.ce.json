@@ -1,0 +1,1006 @@
+{
+  "document": {
+    "title": "Bases de datos multimodelos con programación y persistencia políglota: un nuevo modelo de almacenamiento basado en Deep Learning para entornos de salud electrónica.\n",
+    "journal": "IEEE Access",
+    "doi": "10.1109/ACCESS.2026.0000000",
+    "authors": [
+      {
+        "id": "auth-1",
+        "name": "Investigador Principal",
+        "affiliation": "Departamento de Ciencias de la Computación",
+        "email": "autor@universidad.edu",
+        "orcid": "0000-0000-0000-0000",
+        "isCorresponding": true,
+        "biography": "Doctorando en Ingeniería de la Información y del Conocimiento. Sus líneas de investigación incluyen arquitecturas de software, IA y sistemas distribuidos."
+      }
+    ],
+    "abstractText": "Actualmente, los edificios inteligentes generan grandes volúmenes de datos debido a los múltiples dispositivos y equipos disponibles. Por ello, implementan sistemas de gestión de edificios (BMS) que presentan limitaciones de interoperabilidad y escalabilidad ante big data. En este estudio realizamos una revisión sistemática de la literatura siguiendo el protocolo de Kitchenham y PRISMA 2020 para identificar y analizar requerimientos funcionales y no funcionales de una arquitectura orientada a servicios (SOA) orientada a la eficiencia energética de edificios.",
+    "keywords": [
+      "Aplicaciones de Big Data",
+      "Edificios",
+      "Eficiencia energética",
+      "Gestión de la energía",
+      "Ingeniería de sistemas orientados a servicios",
+      "Arquitectura de software"
+    ],
+    "sections": [
+      {
+        "id": "sec-1",
+        "code": "I",
+        "title": "INTRODUCCIÓN",
+        "guidanceHint": "Contextualiza el problema global, el vacío de conocimiento, el objetivo de la revisión sistemática (Kitchenham/PRISMA) y la organización de las secciones del artículo.",
+        "body": "Los edificios son responsables de más de un tercio del consumo total de energía en el mundo [1]. Sin embargo, los sistemas tradicionales de gestión de edificios (BMS) presentan serias limitaciones de integración ante grandes volúmenes de datos [4], [5]. Por tales razones, realizamos una revisión sistemática de la literatura (SLR) utilizando el procedimiento metodológico propuesto por Kitchenham [2].\n\nEste artículo está organizado de la siguiente manera: La Sección II describe los trabajos relacionados y la motivación. La Sección III detalla la metodología SLR. La Sección IV resume la ejecución de la revisión. La Sección V presenta los resultados. La Sección VI discute los hallazgos y amenazas a la validez. La Sección VII propone futuras líneas de investigación y la Sección VIII presenta las conclusiones.",
+        "subSections": [],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-2",
+        "code": "II",
+        "title": "TRABAJOS RELACIONADOS Y MOTIVACIÓN",
+        "guidanceHint": "Introduce brevemente las funcionalidades de software encontradas en la literatura y presenta las sub-áreas A (Trabajos Relacionados con Tabla 1) y B (Motivación).",
+        "body": "En esta sección describimos algunas de las diferentes funcionalidades de software (características) que son propuestas o incorporadas en los documentos encontrados. Además, explicamos la motivación para realizar esta SLR.",
+        "subSections": [
+          {
+            "id": "sub-2a",
+            "code": "A.",
+            "title": "TRABAJOS RELACIONADOS",
+            "guidanceHint": "Analiza los trabajos previos citando referencias existentes [#] y resume sus enfoques y funcionalidades en la TABLA 1.",
+            "body": "En [3], el enfoque basado en SOA se utilizó para permitir la interoperabilidad de sistemas heterogéneos en hogares inteligentes. Por su parte, en [6] se sentaron las bases de las arquitecturas orientadas a servicios, abordando reutilización, composición e interoperabilidad. Asimismo, en [4] y [5] se estudió el papel de big data en la gestión energética inteligente, mientras que en [7] se incorporó la arquitectura de microservicios para lograr versatilidad y escalabilidad. La Tabla 1 resume cada uno de los enfoques y funcionalidades de software aplicados en las investigaciones citadas.",
+            "tables": [
+              {
+                "id": "tbl-1",
+                "caption": "TABLA 1. Resumen de los enfoques y funcionalidades de software en los trabajos citados.",
+                "headers": [
+                  "Enfoque",
+                  "Funcionalidad de Software",
+                  "Refs."
+                ],
+                "rows": [
+                  [
+                    "Gestión energética en hogares inteligentes",
+                    "Interoperabilidad y Flexibilidad",
+                    "[3]"
+                  ],
+                  [
+                    "Gestión inteligente con Big Data",
+                    "Análisis masivo e Interoperabilidad",
+                    "[4], [5]"
+                  ],
+                  [
+                    "Arquitecturas orientadas a servicios",
+                    "Reutilización, Composición e Interoperabilidad",
+                    "[6]"
+                  ],
+                  [
+                    "Arquitectura basada en microservicios",
+                    "Versatilidad y Escalabilidad",
+                    "[7]"
+                  ],
+                  [
+                    "Eficiencia energética en edificios",
+                    "Interoperabilidad y Versatilidad",
+                    "Nuestro trabajo"
+                  ]
+                ]
+              }
+            ],
+            "figures": []
+          },
+          {
+            "id": "sub-2b",
+            "code": "B.",
+            "title": "MOTIVACIÓN",
+            "guidanceHint": "Explica la brecha detectada en la literatura (ej. falta de versatilidad junto con interoperabilidad y big data) que motiva el estudio.",
+            "body": "Sobre esta base, los trabajos citados anteriormente no identifican ni reportan la versatilidad de forma integrada con la gestión de big data en edificios. Por lo tanto, esto nos motivó a realizar una SLR con el fin de identificar los requerimientos funcionales y no funcionales que permitan construir, integrar y desplegar servicios de forma escalable, interoperable y versátil.",
+            "tables": [],
+            "figures": []
+          }
+        ],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-3",
+        "code": "III",
+        "title": "METODOLOGÍA",
+        "guidanceHint": "Describe el enfoque metodológico (ej. Kitchenham [2]) y organiza las sub-áreas A (Preguntas RQ), B (Estrategia de Búsqueda + Cadenas + Figura 1), C (Selección) y D (Extracción).",
+        "body": "El enfoque metodológico utilizado para este estudio fue el propuesto por Kitchenham [2]. Limitamos nuestra SLR al contexto de la arquitectura orientada a servicios y las características de big data aplicables a la gestión energética de edificios [1]. En las siguientes subsecciones describimos las preguntas de investigación, la estrategia de búsqueda, los criterios de selección y el proceso de extracción de datos.",
+        "subSections": [
+          {
+            "id": "sub-3a",
+            "code": "A.",
+            "title": "PREGUNTAS DE INVESTIGACIÓN",
+            "guidanceHint": "Define las preguntas de investigación en la tabla de dos columnas | RQ# | Descripción |.",
+            "body": "En este trabajo nos enfocamos en los requerimientos (funcionales y no funcionales) para una SOA y las características de big data aplicables a la eficiencia energética de edificios. La Tabla 2 describe las preguntas de investigación a responder.",
+            "tables": [
+              {
+                "id": "tbl-2",
+                "caption": "TABLA 2. Preguntas de investigación para la revisión sistemática.",
+                "headers": [
+                  "RQ#",
+                  "Descripción"
+                ],
+                "rows": [
+                  [
+                    "RQ1",
+                    "¿Qué características representan mejor una arquitectura que permite la gestión y aplicación de big data a la gestión energética de edificios?"
+                  ],
+                  [
+                    "RQ2",
+                    "¿Cuáles son los requerimientos funcionales y no funcionales para los tipos de arquitecturas de software utilizados en la gestión energética de edificios?"
+                  ],
+                  [
+                    "RQ3",
+                    "¿Qué implementaciones de arquitecturas de software orientadas a servicios se han desarrollado para la eficiencia energética de edificios?"
+                  ]
+                ]
+              }
+            ],
+            "figures": []
+          },
+          {
+            "id": "sub-3b1",
+            "code": "B.1)",
+            "title": "ESTRATEGIA DE BÚSQUEDA — PALABRAS CLAVE DE BÚSQUEDA",
+            "guidanceHint": "Describe las palabras clave del estado del arte y genera la gráfica del procedimiento de búsqueda (FIGURA 1).",
+            "body": "Para construir una cadena de búsqueda, fue necesario realizar un estudio en profundidad del estado del arte basado en las siguientes palabras clave: eficiencia energética de edificios, consumo energético de edificios, edificio de consumo eficiente, arquitectura de software, arquitectura orientada a servicios, SOA y big data.",
+            "tables": [],
+            "figures": [
+              {
+                "id": "fig-slr-1",
+                "caption": "FIGURA 1. Diagrama del procedimiento de búsqueda para la ejecución de la SLR.",
+                "filePath": "diagramas/figura1_procedimiento_slr.svg",
+                "isExcalidraw": false,
+                "isSlrDiagram": true
+              }
+            ],
+            "hasSlrDiagram": true
+          },
+          {
+            "id": "sub-3b1-query",
+            "code": "B.1b)",
+            "title": "CADENA DE BÚSQUEDA",
+            "guidanceHint": "Define la cadena booleana maestra o una tabla de cadenas por cada pregunta de investigación (RQ#). Se refleja automáticamente en la FIGURA 1.",
+            "body": "Luego, construimos la cadena de búsqueda combinando las palabras clave indicadas con operadores booleanos AND/OR:",
+            "tables": [],
+            "figures": [],
+            "searchStrategy": {
+              "mode": "master",
+              "masterQuery": "(\"building energy efficiency\" OR \"building energy consumption\" OR \"energy efficient building\") AND (\"software architecture\" OR \"service-oriented architecture\" OR \"Big data\" OR \"SOA\")",
+              "perRqRows": [
+                {
+                  "rqCode": "RQ1",
+                  "database": "Scopus / IEEE / WoS",
+                  "query": "(\"building energy efficiency\") AND (\"Big data\" OR \"5V\" OR \"analytics\")"
+                },
+                {
+                  "rqCode": "RQ2",
+                  "database": "Scopus / ScienceDirect",
+                  "query": "(\"building energy management\") AND (\"functional requirements\" OR \"non-functional requirements\")"
+                },
+                {
+                  "rqCode": "RQ3",
+                  "database": "IEEE / ACM / Springer",
+                  "query": "(\"service-oriented architecture\" OR \"SOA\" OR \"microservices\") AND (\"smart buildings\")"
+                }
+              ]
+            }
+          },
+          {
+            "id": "sub-3b2",
+            "code": "B.2)",
+            "title": "FUENTES DE DATOS",
+            "guidanceHint": "Indica y edita las bases de datos científicas que alimentan las gráficas FIGURA 1 y FIGURA 2.",
+            "body": "Para recopilar la mayor cantidad posible de estudios relevantes, seleccionamos las principales bases de datos científicas: Scopus, Google Scholar, Web of Science, ScienceDirect, IEEE Xplore, SpringerLink y ACM Digital Lib.",
+            "tables": [],
+            "figures": [],
+            "hasDataSources": true
+          },
+          {
+            "id": "sub-3b3",
+            "code": "B.3)",
+            "title": "PROCEDIMIENTO DE BÚSQUEDA",
+            "guidanceHint": "Detalla secuencialmente los 4 pasos del procedimiento de búsqueda (ejecución, prefiltrado, texto completo y revisión de referencias).",
+            "body": "Primero, se ejecutó la cadena de búsqueda en cada una de las bases de datos científicas seleccionadas. Segundo, se prefiltraron los títulos y resúmenes aplicando los criterios de selección. Tercero, se realizó una revisión completa de cada artículo preseleccionado. Cuarto, se revisaron las referencias de los textos completos (snowballing) para recuperar estudios seminales anteriores al rango inicial.",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-3c",
+            "code": "C.",
+            "title": "SELECCIÓN DE ESTUDIOS",
+            "guidanceHint": "Describe los criterios de exclusión aplicados y edita la tabla de criterios de exclusión (E1–E4).",
+            "body": "Para identificar los artículos relevantes en los pasos segundo y tercero del procedimiento de búsqueda, establecimos los siguientes criterios de exclusión:",
+            "tables": [
+              {
+                "id": "tbl-excl",
+                "caption": "TABLA 3. Criterios de exclusión para la selección de estudios.",
+                "headers": [
+                  "Código",
+                  "Criterio / Pregunta de Exclusión",
+                  "Fase"
+                ],
+                "rows": [
+                  [
+                    "E1",
+                    "Anterior al año 2014.",
+                    "Prefiltrado"
+                  ],
+                  [
+                    "E2",
+                    "No relacionado con el contexto de la investigación y áreas TIC.",
+                    "Prefiltrado / Texto Completo"
+                  ],
+                  [
+                    "E3",
+                    "No presenta información sobre las palabras clave o preguntas de investigación.",
+                    "Prefiltrado / Texto Completo"
+                  ],
+                  [
+                    "E4",
+                    "No presenta arquitecturas, modelos, marcos de trabajo o propuestas para eficiencia energética.",
+                    "Prefiltrado / Texto Completo"
+                  ]
+                ]
+              }
+            ],
+            "figures": []
+          },
+          {
+            "id": "sub-3d",
+            "code": "D.",
+            "title": "EXTRACCIÓN DE DATOS",
+            "guidanceHint": "Incluye el texto descriptivo, la lista con viñetas de preguntas de extracción y el Diseñador de la Gráfica de Totales y Exclusiones (FIGURA 2).",
+            "body": "Documentamos todo el proceso de búsqueda con los registros guardados en un gestor de referencias y creamos un formulario estructurado para recopilar la siguiente información:\n- ¿Presenta el artículo conceptos o definiciones de las palabras clave?\n- ¿Presenta el artículo características de una arquitectura basada en big data?\n- ¿Presenta las características de una arquitectura de software que incorpora big data para gestión energética?\n- ¿Presenta los requerimientos funcionales y no funcionales orientados al sector energético?\n- ¿Menciona limitaciones de diseños, modelos, marcos de trabajo o plataformas?\n- ¿En qué aspecto de la eficiencia energética se utiliza la arquitectura orientada a servicios?",
+            "tables": [],
+            "figures": [],
+            "exclusionDesign": {
+              "title": "FIGURA 2. Resultados de la primera fase tras aplicar cada criterio de selección.",
+              "totalIdentified": 5803,
+              "preExclE1": 633,
+              "preExclE2": 3615,
+              "preExclE3": 1052,
+              "preExclE4": 305,
+              "fullExclE2": 23,
+              "fullExclE3": 78,
+              "fullExclE4": 15,
+              "accentColor": "#2563eb"
+            }
+          }
+        ],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-4",
+        "code": "IV",
+        "title": "EJECUCIÓN DE LA REVISIÓN",
+        "guidanceHint": "A. Primera Fase: Identificación, prefiltrado y revisión de texto completo. B. Segunda Fase: Revisión de referencias (Snowballing).",
+        "body": "El procedimiento de búsqueda se ejecutó en dos fases principales siguiendo el protocolo definido.",
+        "subSections": [
+          {
+            "id": "sub-4a",
+            "code": "A.",
+            "title": "PRIMERA FASE: IDENTIFICACIÓN DE LAS FUENTES RELEVANTES",
+            "guidanceHint": "Resume los conteos obtenidos en cada base de datos y las exclusiones E1–E4.",
+            "body": "Se aplicaron secuencialmente los criterios E1–E4 durante el prefiltrado de título/resumen y posteriormente sobre el texto completo, obteniendo 82 artículos relevantes.",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-4b",
+            "code": "B.",
+            "title": "SEGUNDA FASE: REVISIÓN DE LAS REFERENCIAS (SNOWBALLING)",
+            "guidanceHint": "Explica los estudios seminales añadidos mediante snowballing y el total final.",
+            "body": "Se revisaron las referencias de los 82 estudios iniciales, incorporando 15 artículos adicionales de alto valor teórico para un total de 97 artículos analizados.",
+            "tables": [],
+            "figures": []
+          }
+        ],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-5",
+        "code": "V",
+        "title": "RESULTADOS",
+        "guidanceHint": "Trabajos relevantes por año, tipo de publicación y respuestas detalladas a RQ1, RQ2 (FR/NFR) y RQ3.",
+        "body": "Esta sección presenta los resultados bibliométricos y las respuestas a cada pregunta de investigación planteada.",
+        "subSections": [
+          {
+            "id": "sub-5a",
+            "code": "A.",
+            "title": "TRABAJOS RELEVANTES POR AÑO Y TIPO DE PUBLICACIÓN",
+            "guidanceHint": "Describe tendencias temporales y distribución entre revistas, congresos y libros.",
+            "body": "Predominan los artículos de revista (57), seguidos de actas de congresos (24) y libros (13), con un crecimiento sostenido desde 2014.",
+            "tables": [],
+            "figures": []
+          },
+          {
+            "id": "sub-5b",
+            "code": "B.",
+            "title": "RESPUESTAS A RQ1, RQ2 Y RQ3",
+            "guidanceHint": "Sintetiza las 5V de Big Data (RQ1), los FR1–FR8 y NFR1–NFR6 (RQ2) y las implementaciones SOA/MSA (RQ3).",
+            "body": "- **RQ1:** Volumen, Velocidad, Variedad, Valor y Veracidad [4], [5].\n- **RQ2:** Destacan los NFR de Escalabilidad (76%) e Interoperabilidad (72%).\n- **RQ3:** 67% implementa SOA como middleware y 33% como servicios web, emergiendo microservicios (MSA) [7].",
+            "tables": [],
+            "figures": []
+          }
+        ],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-6",
+        "code": "VI",
+        "title": "DISCUSIÓN Y AMENAZAS A LA VALIDEZ",
+        "guidanceHint": "Discute los hallazgos por cada RQ y las amenazas a la validez (Estrategia de búsqueda, Selección, Extracción).",
+        "body": "La convergencia entre SOA y microservicios (MSA) [7] resuelve la brecha de versatilidad identificada en la literatura.",
+        "subSections": [
+          {
+            "id": "sub-6a",
+            "code": "D.",
+            "title": "AMENAZAS A LA VALIDEZ",
+            "guidanceHint": "Mitigación de sesgos en estrategia de búsqueda, selección de estudios y extracción de datos.",
+            "body": "- **Estrategia de búsqueda:** mitigada consultando 7 bases de datos indexadas.\n- **Selección de estudios:** doble revisión independiente con índice Kappa de Cohen.\n- **Extracción de datos:** verificación cruzada por consenso entre autores.",
+            "tables": [],
+            "figures": []
+          }
+        ],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-7",
+        "code": "VII",
+        "title": "RECOMENDACIONES PARA FUTURAS LÍNEAS DE INVESTIGACIÓN",
+        "guidanceHint": "Gestión de demanda con IA y alineación con normas ISO 50001 / UNE-EN 15251 / ASHRAE.",
+        "body": "- Integración de aprendizaje automático para anticipar picos de demanda energética.\n- Alineación con normativas internacionales (ISO 50001, UNE-EN 15251, ASHRAE).",
+        "subSections": [],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-8",
+        "code": "VIII",
+        "title": "CONCLUSIÓN Y TRABAJO FUTURO",
+        "guidanceHint": "Sintetiza las contribuciones del estudio, el total de artículos analizados y la dirección futura.",
+        "body": "Esta revisión sistemática proporcionó una taxonomía estructurada de requerimientos funcionales y no funcionales para arquitecturas orientadas a servicios y microservicios en eficiencia energética de edificios [1].",
+        "subSections": [],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-9",
+        "code": "ANEXO",
+        "title": "TABLAS SUPLEMENTARIAS (TABLA S1)",
+        "guidanceHint": "Matriz completa de hallazgos de la literatura (Año, Autores, Enfoque, Aplicación, Estilos, FR, NFR, Ref.).",
+        "body": "Resumen detallado de los estudios primarios incluidos en la síntesis.",
+        "subSections": [],
+        "tables": [],
+        "figures": []
+      },
+      {
+        "id": "sec-10",
+        "code": "AGRADECIMIENTOS",
+        "title": "AGRADECIMIENTOS Y FINANCIACIÓN",
+        "guidanceHint": "Reconoce becas doctorales, fondos I+D+I, universidades y grupos de investigación.",
+        "body": "Los autores agradecen el apoyo institucional y los fondos de investigación recibidos.",
+        "subSections": [],
+        "tables": [],
+        "figures": []
+      }
+    ]
+  },
+  "protocol": {
+    "methodology": "PRISMA 2020 (Doctoral)",
+    "picoc": {
+      "population": "Edificios inteligentes y sistemas BMS",
+      "intervention": "Arquitectura Orientada a Servicios (SOA) y Big Data",
+      "comparison": "Sistemas BMS propietarios tradicionales",
+      "outcome": "Interoperabilidad, versatilidad y eficiencia energética",
+      "context": "Revisión sistemática en ingeniería de software (2014–2026)"
+    },
+    "researchQuestions": [
+      {
+        "code": "RQ1",
+        "question": "¿Qué características representan mejor una arquitectura que permite la gestión de big data en edificios?",
+        "rationale": "Dimensiones 5V"
+      },
+      {
+        "code": "RQ2",
+        "question": "¿Cuáles son los requerimientos funcionales (FR) y no funcionales (NFR) utilizados?",
+        "rationale": "Taxonomía FR1–FR8 y NFR1–NFR6"
+      },
+      {
+        "code": "RQ3",
+        "question": "¿Qué implementaciones de arquitecturas orientadas a servicios se han desarrollado?",
+        "rationale": "SOA, Middleware y Microservicios"
+      }
+    ],
+    "booleanQuery": "(\"building energy efficiency\" OR \"building energy consumption\" OR \"energy efficient building\") AND (\"software architecture\" OR \"service-oriented architecture\" OR \"Big data\" OR \"SOA\")",
+    "databases": [
+      {
+        "name": "Scopus",
+        "identified": 1293,
+        "selected": 29
+      },
+      {
+        "name": "Web of Science",
+        "identified": 37,
+        "selected": 3
+      },
+      {
+        "name": "Google Scholar",
+        "identified": 3580,
+        "selected": 13
+      },
+      {
+        "name": "SpringerLink",
+        "identified": 225,
+        "selected": 6
+      },
+      {
+        "name": "ScienceDirect",
+        "identified": 488,
+        "selected": 18
+      },
+      {
+        "name": "IEEE Xplore",
+        "identified": 153,
+        "selected": 6
+      },
+      {
+        "name": "ACM Digital Lib",
+        "identified": 27,
+        "selected": 7
+      }
+    ],
+    "criteria": [
+      {
+        "code": "IC1",
+        "isInclusion": true,
+        "description": "Estudios revisados por pares publicados en revistas o congresos indexados.",
+        "excludedCount": 0
+      },
+      {
+        "code": "E1",
+        "isInclusion": false,
+        "description": "Anterior al año 2014.",
+        "excludedCount": 633
+      },
+      {
+        "code": "E2",
+        "isInclusion": false,
+        "description": "No relacionado con el contexto de investigación y áreas TIC.",
+        "excludedCount": 3615
+      },
+      {
+        "code": "E3",
+        "isInclusion": false,
+        "description": "No presenta información sobre palabras clave o preguntas de investigación.",
+        "excludedCount": 1052
+      },
+      {
+        "code": "E4",
+        "isInclusion": false,
+        "description": "No presenta arquitecturas, modelos, marcos de trabajo o propuestas.",
+        "excludedCount": 305
+      }
+    ],
+    "prisma": {
+      "identifiedDatabases": 5803,
+      "duplicatesRemoved": 633,
+      "excludedTitleAbstract": 4972,
+      "excludedFullText": 116,
+      "addedBySnowballing": 15
+    },
+    "qualityChecklist": [
+      {
+        "code": "QA1",
+        "question": "¿El protocolo define objetivos y preguntas RQ con marco PICOC?",
+        "score": 1
+      },
+      {
+        "code": "QA2",
+        "question": "¿La cadena booleana es reproducible en al menos 4 bases de datos?",
+        "score": 1
+      },
+      {
+        "code": "QA3",
+        "question": "¿Los criterios de inclusión/exclusión se aplicaron en doble ciego?",
+        "score": 1
+      },
+      {
+        "code": "QA4",
+        "question": "¿Se reporta concordancia entre revisores (Cohen's Kappa κ ≥ 0.75)?",
+        "score": 1
+      },
+      {
+        "code": "QA5",
+        "question": "¿Se documenta el diagrama de flujo PRISMA 2020 completo?",
+        "score": 1
+      },
+      {
+        "code": "QA6",
+        "question": "¿Se realizó snowballing (revisión de referencias) de forma trazable?",
+        "score": 1
+      },
+      {
+        "code": "QA7",
+        "question": "¿Se evalúan explícitamente las amenazas a la validez?",
+        "score": 0.5
+      },
+      {
+        "code": "QA8",
+        "question": "¿Existe matriz de extracción de datos y síntesis cuantitativa/cualitativa?",
+        "score": 1
+      }
+    ],
+    "kappaMatrix": [
+      78,
+      4,
+      3,
+      113
+    ]
+  },
+  "references": [
+    {
+      "id": "ref-1",
+      "citeKey": "mendoza2021soa",
+      "entryType": "article",
+      "title": "Towards a Service-Oriented Architecture for Building Energy Efficiency: A Systematic Review",
+      "authors": [
+        "L. Mendoza-Pitti",
+        "H. Calderón-Gómez",
+        "M. Vargas-Lombardo",
+        "J. M. Gómez-Pulido"
+      ],
+      "year": "2021",
+      "venue": "IEEE Access",
+      "volume": "9",
+      "issue": "1",
+      "pages": "1-24",
+      "doi": "10.1109/ACCESS.2021.3000001",
+      "url": "",
+      "keywords": [
+        "SOA",
+        "Big Data",
+        "Building Energy Efficiency",
+        "SLR"
+      ]
+    },
+    {
+      "id": "ref-2",
+      "citeKey": "kitchenham2004slr",
+      "entryType": "article",
+      "title": "Procedures for Performing Systematic Reviews",
+      "authors": [
+        "B. Kitchenham"
+      ],
+      "year": "2004",
+      "venue": "Keele University Technical Report",
+      "volume": "33",
+      "issue": "",
+      "pages": "1-26",
+      "doi": "",
+      "url": "",
+      "keywords": [
+        "SLR",
+        "Methodology",
+        "Software Engineering"
+      ]
+    },
+    {
+      "id": "ref-3",
+      "citeKey": "chehri2013soa",
+      "entryType": "inproceedings",
+      "title": "Service-oriented architecture for smart building energy management",
+      "authors": [
+        "A. Chehri",
+        "H. T. Mouftah"
+      ],
+      "year": "2013",
+      "venue": "IEEE ICC",
+      "volume": "",
+      "issue": "",
+      "pages": "4099-4103",
+      "doi": "10.1109/ICC.2013.6655203",
+      "url": "",
+      "keywords": [
+        "SOA",
+        "Smart Building",
+        "Energy Management",
+        "Interoperability"
+      ]
+    },
+    {
+      "id": "ref-4",
+      "citeKey": "zhou2016bigdata",
+      "entryType": "article",
+      "title": "Big data driven smart energy management: From big data to big insights",
+      "authors": [
+        "K. Zhou",
+        "C. Fu",
+        "S. Yang"
+      ],
+      "year": "2016",
+      "venue": "Renewable and Sustainable Energy Reviews",
+      "volume": "56",
+      "issue": "",
+      "pages": "215-225",
+      "doi": "10.1016/j.rser.2015.11.050",
+      "url": "",
+      "keywords": [
+        "Big Data",
+        "Smart Energy",
+        "Energy Management"
+      ]
+    },
+    {
+      "id": "ref-5",
+      "citeKey": "marinakis2018bigdata",
+      "entryType": "article",
+      "title": "From big data to smart energy services: An application for intelligent energy management",
+      "authors": [
+        "V. Marinakis",
+        "H. Doukas"
+      ],
+      "year": "2018",
+      "venue": "Future Generation Computer Systems",
+      "volume": "110",
+      "issue": "",
+      "pages": "572-586",
+      "doi": "10.1016/j.future.2018.04.062",
+      "url": "",
+      "keywords": [
+        "Big Data",
+        "Smart Energy",
+        "Interoperability",
+        "Scalability"
+      ]
+    },
+    {
+      "id": "ref-6",
+      "citeKey": "papazoglou2007soa",
+      "entryType": "article",
+      "title": "Service oriented architectures: approaches, technologies and research issues",
+      "authors": [
+        "M. P. Papazoglou",
+        "W.-J. van den Heuvel"
+      ],
+      "year": "2007",
+      "venue": "The VLDB Journal",
+      "volume": "16",
+      "issue": "3",
+      "pages": "389-415",
+      "doi": "10.1007/s00778-007-0044-3",
+      "url": "",
+      "keywords": [
+        "SOA",
+        "Software Architecture",
+        "Interoperability"
+      ]
+    },
+    {
+      "id": "ref-7",
+      "citeKey": "calderon2020msa",
+      "entryType": "article",
+      "title": "Telemonitoring System for Infectious Disease Prediction Based on a Novel Microservice Architecture",
+      "authors": [
+        "H. Calderón-Gómez",
+        "L. Mendoza-Pitti",
+        "M. Vargas-Lombardo"
+      ],
+      "year": "2020",
+      "venue": "IEEE Access",
+      "volume": "8",
+      "issue": "",
+      "pages": "118340-118354",
+      "doi": "10.1109/ACCESS.2020.3005638",
+      "url": "",
+      "keywords": [
+        "Microservices",
+        "SOA",
+        "Software Architecture",
+        "Scalability"
+      ]
+    }
+  ],
+  "citationStyle": "IEEE",
+  "excalidraw": {
+    "type": "excalidraw",
+    "version": 2,
+    "source": "CientificEditor-Go",
+    "elements": [
+      {
+        "id": "e1",
+        "type": "rectangle",
+        "x": 60,
+        "y": 100,
+        "width": 185,
+        "height": 72,
+        "strokeColor": "#2563eb",
+        "backgroundColor": "#dbeafe",
+        "text": "1. Cadena de Búsqueda\n(7 Bases de Datos)"
+      },
+      {
+        "id": "e2",
+        "type": "arrow",
+        "x": 245,
+        "y": 136,
+        "width": 65,
+        "height": 0,
+        "strokeColor": "#475569",
+        "backgroundColor": "transparent",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            65,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "e3",
+        "type": "diamond",
+        "x": 310,
+        "y": 84,
+        "width": 170,
+        "height": 104,
+        "strokeColor": "#d97706",
+        "backgroundColor": "#fef3c7",
+        "text": "2. Prefiltrado\nE1–E4"
+      },
+      {
+        "id": "e4",
+        "type": "arrow",
+        "x": 480,
+        "y": 136,
+        "width": 65,
+        "height": 0,
+        "strokeColor": "#475569",
+        "backgroundColor": "transparent",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            65,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "e5",
+        "type": "ellipse",
+        "x": 545,
+        "y": 96,
+        "width": 185,
+        "height": 80,
+        "strokeColor": "#059669",
+        "backgroundColor": "#d1fae5",
+        "text": "3. Artículos Finales\n+ Snowballing"
+      }
+    ]
+  },
+  "kanban": {
+    "cards": [
+      {
+        "id": "k1",
+        "title": "Definir preguntas RQ1–RQ3 y marco PICOC",
+        "stage": "III. Metodología",
+        "priority": "Alta",
+        "dueDate": "Semana 1",
+        "column": "done"
+      },
+      {
+        "id": "k2",
+        "title": "Ejecutar cadena booleana en 7 bases de datos",
+        "stage": "IV. Ejecución SLR",
+        "priority": "Alta",
+        "dueDate": "Semana 2",
+        "column": "in_progress"
+      },
+      {
+        "id": "k3",
+        "title": "Completar diagrama PRISMA 2020 y Kappa de Cohen",
+        "stage": "Protocolo Doctoral",
+        "priority": "Alta",
+        "dueDate": "Semana 3",
+        "column": "review"
+      },
+      {
+        "id": "k4",
+        "title": "Redactar Discusión, Amenazas a la Validez y Tabla S1",
+        "stage": "VI. Discusión",
+        "priority": "Media",
+        "dueDate": "Semana 4",
+        "column": "todo"
+      }
+    ]
+  },
+  "network": {
+    "nodes": [
+      {
+        "refIndex": 0,
+        "label": "Mendoza-Pitti (2021)",
+        "title": "Towards a Service-Oriented Architecture for Building Energy Efficiency: A Systematic Review",
+        "year": "2021",
+        "x": 210,
+        "y": 0,
+        "cluster": 0,
+        "degree": 4
+      },
+      {
+        "refIndex": 1,
+        "label": "Kitchenham (2004)",
+        "title": "Procedures for Performing Systematic Reviews",
+        "year": "2004",
+        "x": 130.93285839033405,
+        "y": 164.18461131828627,
+        "cluster": 2,
+        "degree": 1
+      },
+      {
+        "refIndex": 2,
+        "label": "Chehri (2013)",
+        "title": "Service-oriented architecture for smart building energy management",
+        "year": "2013",
+        "x": -46.72939613082601,
+        "y": 204.73486155818298,
+        "cluster": 1,
+        "degree": 4
+      },
+      {
+        "refIndex": 3,
+        "label": "Zhou (2016)",
+        "title": "Big data driven smart energy management: From big data to big insights",
+        "year": "2016",
+        "x": -189.203462259508,
+        "y": 91.11558521468723,
+        "cluster": 0,
+        "degree": 2
+      },
+      {
+        "refIndex": 4,
+        "label": "Marinakis (2018)",
+        "title": "From big data to smart energy services: An application for intelligent energy management",
+        "year": "2018",
+        "x": -189.20346225950803,
+        "y": -91.11558521468719,
+        "cluster": 0,
+        "degree": 2
+      },
+      {
+        "refIndex": 5,
+        "label": "Papazoglou (2007)",
+        "title": "Service oriented architectures: approaches, technologies and research issues",
+        "year": "2007",
+        "x": -46.72939613082606,
+        "y": -204.73486155818296,
+        "cluster": 1,
+        "degree": 2
+      },
+      {
+        "refIndex": 6,
+        "label": "Calderón-Gómez (2020)",
+        "title": "Telemonitoring System for Infectious Disease Prediction Based on a Novel Microservice Architecture",
+        "year": "2020",
+        "x": 130.93285839033402,
+        "y": -164.1846113182863,
+        "cluster": 1,
+        "degree": 1
+      }
+    ],
+    "edges": [
+      {
+        "from": 0,
+        "to": 1,
+        "weight": 0.125,
+        "sharedTerms": [
+          "systematic",
+          "slr"
+        ]
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "weight": 0.375,
+        "sharedTerms": [
+          "service",
+          "oriented",
+          "architecture",
+          "energy"
+        ]
+      },
+      {
+        "from": 0,
+        "to": 5,
+        "weight": 0.16666666666666666,
+        "sharedTerms": [
+          "soa",
+          "oriented",
+          "service"
+        ]
+      },
+      {
+        "from": 0,
+        "to": 6,
+        "weight": 0.6452380952380952,
+        "sharedTerms": [
+          "soa",
+          "architecture",
+          "coautoría (3)",
+          "IEEE Access"
+        ]
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "weight": 0.25,
+        "sharedTerms": [
+          "energy",
+          "management",
+          "energy management",
+          "smart"
+        ]
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "weight": 0.2222222222222222,
+        "sharedTerms": [
+          "management",
+          "smart",
+          "energy",
+          "interoperability"
+        ]
+      },
+      {
+        "from": 2,
+        "to": 5,
+        "weight": 0.23529411764705882,
+        "sharedTerms": [
+          "service",
+          "soa",
+          "interoperability",
+          "oriented"
+        ]
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "weight": 0.42857142857142855,
+        "sharedTerms": [
+          "data",
+          "management",
+          "big data",
+          "smart energy"
+        ]
+      }
+    ]
+  },
+  "suggestions": [
+    {
+      "severity": "warning",
+      "sectionIndex": -1,
+      "sectionLabel": "Resumen",
+      "message": "El resumen tiene 77 palabras. Se recomiendan 150–250 palabras para revistas Q1 (IEEE Access)."
+    }
+  ],
+  "stats": {
+    "totalWords": 1023,
+    "totalChars": 7130,
+    "abstractWords": 77,
+    "totalTables": 3,
+    "totalFigures": 1,
+    "inlineCitations": 16
+  },
+  "pdfFolder": "",
+  "defaultSaveDir": "/home/avbravo/rustprojects/CientificEditorGo"
+}

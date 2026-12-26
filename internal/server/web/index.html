@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CientificEditor — Procesador Científico Doctoral (Go)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra Superior Moderna -->
+    <header class="topbar">
+      <div class="topbar-group">
+        <button class="btn btn-sm" id="btn-toggle-menu" title="Contraer/Expandir menú">☰</button>
+        <div class="brand">
+          <div class="brand-badge">🔬</div>
+          <div>
+            CientificEditor
+            <small>Suite Doctoral · Go</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-group">
+        <!-- Menú File desplegable -->
+        <div class="dropdown" id="file-menu-dropdown">
+          <button class="btn btn-sm btn-primary" onclick="toggleFileMenu(event)">📁 File ▾</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-sublabel">✨ Nuevo documento</div>
+            <button class="dropdown-item" onclick="closeFileMenu(); createNewDocument('research')">📄 1) Artículo de Investigación (Doctoral)</button>
+            <button class="dropdown-item" onclick="closeFileMenu(); createNewDocument('slr')">🔬 2) Revisión Sistemática (SLR / PRISMA)</button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" onclick="closeFileMenu(); document.getElementById('file-open-project').click()">📂 Abrir proyecto (.ce.json)</button>
+            <button class="dropdown-item" onclick="closeFileMenu(); saveProjectJSON()">💾 Guardar</button>
+            <button class="dropdown-item" onclick="closeFileMenu(); saveProjectAsJSON()">💾 Guardar como...</button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" onclick="closeFileMenu(); exportDoc('pdf')">⬇ Exportar a PDF (.pdf)</button>
+            <button class="dropdown-item" onclick="closeFileMenu(); exportDoc('md')">⬇ Exportar a Markdown (.md)</button>
+            <button class="dropdown-item" onclick="closeFileMenu(); exportDoc('docx')">⬇ Exportar a Word (.docx)</button>
+          </div>
+        </div>
+        <input type="file" id="file-open-project" accept=".json" style="display:none" onchange="loadProjectJSON(event)" />
+        <button class="btn btn-sm" id="btn-toggle-preview" onclick="togglePreviewMode()">👁 Vista Previa</button>
+      </div>
+
+      <div class="topbar-group">
+        <!-- Control de Zoom Global de la Interfaz -->
+        <div class="zoom-control" title="Zoom global de la interfaz (Ctrl + / Ctrl - / Ctrl 0)">
+          <button class="pill-btn" onclick="adjustGlobalZoom(-10)">−</button>
+          <input type="range" id="global-zoom-slider" min="70" max="180" step="5" value="100" oninput="setGlobalZoom(this.value)" />
+          <span class="zoom-label" id="global-zoom-label">100%</span>
+          <button class="pill-btn" onclick="adjustGlobalZoom(10)">+</button>
+          <button class="pill-btn" onclick="setGlobalZoom(100)" title="Restablecer 100%">↺</button>
+        </div>
+
+        <!-- Selector de Tema: Oscuro / Claro / Sistema -->
+        <div class="pill-group" id="theme-switcher">
+          <button class="pill-btn" data-theme-btn="dark" onclick="setTheme('dark')">🌙 Oscuro</button>
+          <button class="pill-btn" data-theme-btn="light" onclick="setTheme('light')">☀ Claro</button>
+          <button class="pill-btn active" data-theme-btn="system" onclick="setTheme('system')">🖥 Sistema</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Menú Lateral Atractivo + Área de Trabajo con Zoom -->
+    <div class="workspace" id="workspace">
+      <aside class="nav-rail">
+        <button class="nav-item active" data-view="editor" onclick="switchView('editor')">
+          <span class="nav-icon">📝</span><span class="nav-text">Editor en Bloques</span>
+        </button>
+        <button class="nav-item" data-view="preview" onclick="switchView('preview')">
+          <span class="nav-icon">👁</span><span class="nav-text">Vista Previa Artículo</span>
+        </button>
+        <button class="nav-item" data-view="protocol" onclick="switchView('protocol')">
+          <span class="nav-icon">🎓</span><span class="nav-text">Protocolo PRISMA / SLR</span>
+        </button>
+        <button class="nav-item" data-view="references" onclick="switchView('references')">
+          <span class="nav-icon">📚</span><span class="nav-text">Referencias y Zotero</span>
+        </button>
+        <button class="nav-item" data-view="network" onclick="switchView('network')">
+          <span class="nav-icon">🧠</span><span class="nav-text">Red Neuronal Citas</span>
+        </button>
+        <button class="nav-item" data-view="excalidraw" onclick="switchView('excalidraw')">
+          <span class="nav-icon">📐</span><span class="nav-text">Diagramas Excalidraw</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-item" data-view="kanban" onclick="switchView('kanban')">
+          <span class="nav-icon">📋</span><span class="nav-text">Tablero Kanban</span>
+        </button>
+        <button class="nav-item" data-view="gemini" onclick="switchView('gemini')">
+          <span class="nav-icon">✨</span><span class="nav-text">Asistente Gemini IA</span>
+        </button>
+      </aside>
+
+      <main class="main-viewport">
+        <div class="zoom-stage" id="zoom-stage">
+          <!-- VISTA 1: EDITOR CIENTÍFICO -->
+          <section class="view active" id="view-editor">
+            <div class="editor-grid">
+              <div class="card">
+                <h3>📑 Etapas del Artículo</h3>
+                <div id="outline-list"></div>
+                <div style="margin-top:10px; display:flex; gap:4px;">
+                  <input type="text" id="new-sec-code" placeholder="IX" style="width:46px" />
+                  <input type="text" id="new-sec-title" placeholder="Nueva sección..." style="flex:1" />
+                </div>
+                <button class="btn btn-sm" style="margin-top:6px; width:100%" onclick="addSection()">➕ Agregar Sección</button>
+                <hr style="border-color:var(--border); margin:12px 0;" />
+                <h3>📊 Métricas</h3>
+                <div id="stats-box" style="font-size:12px; color:var(--text-muted); line-height:1.7;"></div>
+              </div>
+
+              <div class="card">
+                <!-- Buscar y Reemplazar en texto completo -->
+                <div class="ribbon">
+                  <span style="font-size:12px; font-weight:700;">🔎 Texto completo:</span>
+                  <input type="text" id="find-input" placeholder="Buscar..." style="width:130px" />
+                  <input type="text" id="replace-input" placeholder="Reemplazar por..." style="width:130px" />
+                  <button class="btn btn-sm" onclick="replaceAllDocument()">Reemplazar todo</button>
+                  <span id="find-feedback" style="font-size:11px; color:var(--accent);"></span>
+                </div>
+                <div id="editor-main-area"></div>
+              </div>
+
+              <div class="card">
+                <h3>🩺 Revisión Académica <span id="sug-count" class="badge badge-Media">0</span></h3>
+                <div id="suggestions-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA 2: PROTOCOLO DOCTORAL SLR / SMS / PRISMA -->
+          <section class="view" id="view-protocol">
+            <div class="card" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0;">🎓 Protocolo Doctoral de Evaluación (SLR / LSR · SMS · PRISMA 2020)</h3>
+              <div class="pill-group" id="proto-method-pills"></div>
+            </div>
+            <div class="two-col">
+              <div class="card" id="protocol-left"></div>
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <h3 style="margin:0;">📊 Diagrama PRISMA 2020</h3>
+                  <div class="zoom-control">
+                    <button class="pill-btn" onclick="adjustPrismaZoom(-15)">−</button>
+                    <span class="zoom-label" id="prisma-zoom-label">100%</span>
+                    <button class="pill-btn" onclick="adjustPrismaZoom(15)">+</button>
+                    <button class="pill-btn" onclick="setPrismaZoom(100)">↺</button>
+                  </div>
+                </div>
+                <div id="prisma-inputs" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12px;"></div>
+                <div style="overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--bg); padding:8px;">
+                  <div id="prisma-svg-host" style="transform-origin: top left;"></div>
+                </div>
+                <div id="protocol-quality" style="margin-top:14px;"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA 3: REFERENCIAS Y ZOTERO -->
+          <section class="view" id="view-references">
+            <div class="card" style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h3 style="margin:0;">📚 Gestor de Referencias (<span id="ref-total">0</span>)</h3>
+                <div class="pill-group" id="cite-style-pills"></div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center;">
+                <button class="btn btn-sm" onclick="document.getElementById('ref-file-input').click()">📂 Importar .bib / .ris / .csv / .json</button>
+                <input type="file" id="ref-file-input" accept=".bib,.ris,.csv,.json" style="display:none" onchange="importRefFile(event)" />
+                <input type="text" id="zotero-uid" placeholder="Zotero User ID" style="width:130px" />
+                <input type="password" id="zotero-key" placeholder="Zotero API Key (opcional)" style="width:170px" />
+                <button class="btn btn-sm btn-primary" onclick="importFromZoteroAPI()">🌐 Importar Zotero API</button>
+              </div>
+              <details style="margin-top:10px;">
+                <summary style="cursor:pointer; font-size:12px; color:var(--accent);">📋 Pegar BibTeX / RIS / CSV / Zotero JSON manualmente</summary>
+                <textarea id="ref-paste-area" rows="4" style="margin-top:6px;" placeholder="Pega aquí contenido .bib, .ris, .csv o JSON de Zotero..."></textarea>
+                <div style="margin-top:6px; display:flex; gap:6px;">
+                  <button class="btn btn-sm" onclick="importPastedRefs('bib')">Importar BibTeX</button>
+                  <button class="btn btn-sm" onclick="importPastedRefs('ris')">Importar RIS</button>
+                  <button class="btn btn-sm" onclick="importPastedRefs('csv')">Importar CSV</button>
+                  <button class="btn btn-sm" onclick="importPastedRefs('zotero_json')">Importar Zotero JSON</button>
+                </div>
+              </details>
+            </div>
+
+            <!-- Biblioteca de PDFs de Bibliografía -->
+            <div class="card" style="margin-bottom:12px;">
+              <h3 style="margin-bottom:8px;">📄 Carpeta de Bibliografía en PDF (Asociar y Visualizar)</h3>
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <input type="text" id="pdf-folder-input" placeholder="/home/avbravo/Documentos/BibliografiaPDF (o ~/Documentos/...)" style="flex:1; min-width:260px;" />
+                <button class="btn btn-sm btn-primary" onclick="scanPdfFolder()">🔍 Escanear carpeta de PDFs</button>
+                <span id="pdf-scan-status" style="font-size:12px; color:var(--accent);"></span>
+              </div>
+            </div>
+
+            <div id="references-list"></div>
+
+            <!-- Modal Visor de PDF embebido -->
+            <div class="pdf-modal" id="pdf-viewer-modal">
+              <div class="pdf-modal-box">
+                <div class="pdf-modal-header">
+                  <strong id="pdf-modal-title">📄 Visor de Bibliografía PDF</strong>
+                  <button class="btn btn-sm" onclick="closePdfViewer()">✖ Cerrar</button>
+                </div>
+                <iframe id="pdf-modal-frame" src="" style="width:100%; height:100%; border:none; background:#fff;"></iframe>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA 4: RED NEURONAL DE ARTÍCULOS -->
+          <section class="view" id="view-network">
+            <div class="two-col" style="grid-template-columns: 1fr 310px;">
+              <div class="canvas-wrap">
+                <div class="canvas-toolbar">
+                  <strong>🧠 Red Neuronal de Artículos</strong>
+                  <button class="btn btn-sm" onclick="rebuildNetwork()">🔄 Recalcular</button>
+                  <div class="zoom-control" style="margin-left:auto;">
+                    <button class="pill-btn" onclick="zoomNet(0.85)">−</button>
+                    <span class="zoom-label" id="net-zoom-label">100%</span>
+                    <button class="pill-btn" onclick="zoomNet(1.18)">+</button>
+                    <button class="pill-btn" onclick="resetNetView()">Centrar</button>
+                  </div>
+                </div>
+                <canvas id="neural-canvas" width="900" height="520"></canvas>
+              </div>
+              <div class="card">
+                <h3>🔎 Inspector de Conexiones</h3>
+                <p style="font-size:12px; color:var(--text-muted);">Usa la rueda del mouse para hacer zoom, arrastra el fondo para mover o arrastra cualquier nodo.</p>
+                <div id="network-inspector"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA 5: DIAGRAMAS EXCALIDRAW -->
+          <section class="view" id="view-excalidraw">
+            <div class="canvas-wrap light-canvas">
+              <div class="canvas-toolbar">
+                <strong>📐 Excalidraw (JSON v2)</strong>
+                <input type="text" id="exc-label" value="Nuevo bloque" style="width:130px" />
+                <button class="btn btn-sm" onclick="addExcShape('rectangle')">▭ Rectángulo</button>
+                <button class="btn btn-sm" onclick="addExcShape('ellipse')">◯ Elipse</button>
+                <button class="btn btn-sm" onclick="addExcShape('diamond')">◇ Rombo</button>
+                <button class="btn btn-sm" onclick="addExcShape('arrow')">➡ Flecha</button>
+                <button class="btn btn-sm" onclick="addExcShape('text')">T Texto</button>
+                <button class="btn btn-sm btn-primary" onclick="exportExcalidrawFile()">💾 .excalidraw</button>
+                <button class="btn btn-sm" onclick="document.getElementById('exc-file-input').click()">📂 Importar</button>
+                <input type="file" id="exc-file-input" accept=".excalidraw,.json" style="display:none" onchange="importExcalidrawFile(event)" />
+                <button class="btn btn-sm" onclick="insertExcalidrawIntoSection()">📎 Insertar en sección</button>
+                <div class="zoom-control" style="margin-left:auto;">
+                  <button class="pill-btn" onclick="zoomExc(0.85)">−</button>
+                  <span class="zoom-label" id="exc-zoom-label">100%</span>
+                  <button class="pill-btn" onclick="zoomExc(1.18)">+</button>
+                  <button class="pill-btn" onclick="resetExcView()">Centrar</button>
+                </div>
+              </div>
+              <canvas id="excalidraw-canvas" width="1100" height="540"></canvas>
+            </div>
+          </section>
+
+          <!-- VISTA 6: TABLERO KANBAN -->
+          <section class="view" id="view-kanban">
+            <div class="card" style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h3 style="margin:0;">📋 Tablero Kanban de Seguimiento</h3>
+                <div style="font-size:13px; font-weight:700; color:var(--accent);" id="kanban-progress">Avance: 0%</div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                <input type="text" id="kb-title" placeholder="Nueva tarea de investigación..." style="flex:1; min-width:200px;" />
+                <input type="text" id="kb-stage" value="III. Metodología" style="width:150px;" />
+                <input type="text" id="kb-due" value="Semana 5" style="width:100px;" />
+                <select id="kb-prio"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
+                <button class="btn btn-primary btn-sm" onclick="addKanbanCard()">➕ Agregar</button>
+              </div>
+            </div>
+            <div class="kanban-grid" id="kanban-columns"></div>
+          </section>
+
+          <!-- VISTA 7: ASISTENTE GEMINI IA -->
+          <section class="view" id="view-gemini">
+            <div class="card">
+              <h3>✨ Asistente Científico con Google Gemini</h3>
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <input type="password" id="gemini-key" placeholder="GEMINI_API_KEY (o variable de entorno)" style="width:280px" />
+                <select id="gemini-model">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                </select>
+                <button class="btn btn-sm" onclick="askGeminiQuick('Reescribe este texto con rigor académico para IEEE Access manteniendo las citas:')">✍ Mejorar redacción</button>
+                <button class="btn btn-sm" onclick="askGeminiQuick('Revisa gramática, claridad y coherencia científica de este fragmento:')">🩺 Revisar estilo</button>
+                <button class="btn btn-sm" onclick="askGeminiQuick('Evalúa este texto con criterios doctorales SLR/PRISMA 2020 y sugiere mejoras:')">🎓 Evaluar PRISMA</button>
+                <button class="btn btn-sm" onclick="askGeminiQuick('Propón una cadena de búsqueda booleana optimizada para Scopus, WoS e IEEE Xplore:')">🔎 Cadena booleana</button>
+              </div>
+              <div class="chat-box" id="gemini-chat"></div>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="gemini-input" placeholder="Escribe tu pregunta científica para Gemini..." style="flex:1" onkeydown="if(event.key==='Enter') sendGeminiChat()" />
+                <button class="btn btn-primary" onclick="sendGeminiChat()">Enviar</button>
+              </div>
+            </div>
+          </section>
+          <!-- VISTA 8: VISTA PREVIA DEL ARTÍCULO COMPLETO -->
+          <section class="view" id="view-preview">
+            <div class="card" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0;">👁 Vista Previa del Artículo Científico Completo</h3>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="btn btn-sm" onclick="exportDoc('pdf')">⬇ PDF</button>
+                <button class="btn btn-sm" onclick="exportDoc('md')">⬇ Markdown</button>
+                <button class="btn btn-sm" onclick="exportDoc('docx')">⬇ Word</button>
+                <button class="btn btn-sm btn-primary" onclick="window.print()">🖨 Imprimir</button>
+              </div>
+            </div>
+            <div id="article-preview-host"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Barra de Estado Inferior -->
+    <footer class="statusbar">
+      <span id="status-msg">🔬 CientificEditor (Go) listo.</span>
+      <span id="status-right">Zoom: 100%</span>
+    </footer>
+  </div>
+
+  <!-- Diálogo Guardar Como -->
+  <div class="dialog-modal" id="save-as-modal" role="dialog" aria-modal="true" aria-labelledby="save-as-title">
+    <div class="dialog-box">
+      <div class="dialog-header">
+        <strong id="save-as-title">💾 Guardar proyecto como...</strong>
+        <button class="btn btn-sm" onclick="closeSaveAsModal()">✕</button>
+      </div>
+      <div class="dialog-body">
+        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Carpeta destino</label>
+        <input type="text" id="save-as-dir" style="width:100%; margin-bottom:10px;" placeholder="/home/usuario/proyectos" />
+        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Nombre del archivo (.ce.json)</label>
+        <input type="text" id="save-as-filename" style="width:100%;" placeholder="proyecto_cientifico.ce.json" onkeydown="if(event.key==='Enter') submitSaveAsModal()" />
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-sm" onclick="closeSaveAsModal()">Cancelar</button>
+        <button class="btn btn-sm btn-primary" onclick="submitSaveAsModal()">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diálogo Confirmar Sobrescritura -->
+  <div class="dialog-modal" id="overwrite-modal" role="dialog" aria-modal="true" aria-labelledby="overwrite-title">
+    <div class="dialog-box">
+      <div class="dialog-header">
+        <strong id="overwrite-title">⚠️ El archivo ya existe</strong>
+        <button class="btn btn-sm" onclick="cancelOverwriteSave()">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p style="margin:0 0 8px 0; font-size:13px;">El siguiente archivo ya existe en el disco:</p>
+        <div class="dialog-path" id="overwrite-file-path"></div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;" id="overwrite-file-meta"></div>
+        <p style="margin:0; font-size:13px; font-weight:600;">¿Deseas sobrescribir el archivo existente?</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-sm" onclick="cancelOverwriteSave()">No, cancelar</button>
+        <button class="btn btn-sm" onclick="overwriteChooseOtherName()">Guardar con otro nombre...</button>
+        <button class="btn btn-sm btn-danger" onclick="confirmOverwriteSave()">Sí, sobrescribir</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
