@@ -203,6 +203,8 @@ function renderEditor() {
       ${renderSectionFigures(sec, -1)}
       ${renderSubBlocks(sec)}
       <div style="margin-top:14px; display:flex; gap:6px; flex-wrap:wrap;">
+        ${sec.code === "V" ? `<button class="btn btn-sm btn-primary" onclick="syncRQResultSections(true)">🔄 Sincronizar respuestas con TABLA 2</button>` : ""}
+        ${sec.code === "VI" ? `<button class="btn btn-sm btn-primary" onclick="syncRQDiscussionSections(true)">🔄 Sincronizar hallazgos con TABLA 2</button>` : ""}
         <input type="text" id="new-sub-code" placeholder="C." style="width:52px" />
         <input type="text" id="new-sub-title" placeholder="Título de nueva sub-área..." style="flex:1; min-width:180px;" />
         <button class="btn btn-sm" onclick="addSubSection()">➕ Añadir Sub-área</button>
@@ -246,6 +248,7 @@ function renderSubBlocks(sec) {
       ${sub.hasDataSources ? renderDataSourcesEditor(si) : ""}
       ${sub.hasSlrDiagram ? renderSLRDiagramGenerator(sub, si) : ""}
       ${sub.exclusionDesign ? renderExclusionChartDesigner(sub, si) : ""}
+      ${sub.chartBlock ? renderChartBlockDesigner(sub, si) : ""}
       ${renderSectionTables(sub, si)}
       ${renderSectionFigures(sub, si)}
     </div>
@@ -414,12 +417,433 @@ function downloadExclusionPNG(si) {
   const img = new Image();
   const url = URL.createObjectURL(new Blob([generateExclusionChartSVG(d)], { type: "image/svg+xml;charset=utf-8" }));
   img.onload = () => {
-    const c = document.createElement("canvas"); c.width = 1520; c.height = 1070;
+    const c = document.createElement("canvas"); c.width = 1520; c.height = 1090;
     const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     c.toBlob(b => { downloadBlob(b, "figura2_totales_exclusiones.png"); setStatus("✔ Descargado figura2_totales_exclusiones.png"); }, "image/png");
   };
   img.src = url;
+}
+
+/* ==================== GRÁFICAS DE BARRAS (POR AÑO) Y PASTEL (POR TIPO) ==================== */
+const PIE_PALETTE = ["#2563eb", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#14b8a6", "#f97316", "#ec4899"];
+
+function renderChartBlockDesigner(sub, si) {
+  const cb = sub.chartBlock;
+  const p = `STATE.document.sections[selectedSection].subSections[${si}].chartBlock`;
+  const isBar = cb.type !== "pie";
+  const icon = isBar ? "📊" : "🥧";
+  const kindLabel = isBar ? "Gráfica de Barras (Artículos por Año)" : "Gráfica de Pastel (Artículos por Tipo de Publicación)";
+  return `
+    <div style="margin-top:12px; padding:12px; border:1px solid var(--accent-2); border-radius:10px; background:var(--bg-card);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <strong style="font-size:12.5px;">${icon} Sub-sección: ${kindLabel}</strong>
+        <div style="display:flex; gap:6px; align-items:center;">
+          ${isBar ? `<input type="color" value="${esc(cb.accentColor || '#2563eb')}" title="Color de barras" oninput="${p}.accentColor=this.value; updateChartBlockLive(${si})" />` : ""}
+          <button class="btn btn-sm" onclick="addChartBlockRow(${si})">➕ Fila</button>
+          <button class="btn btn-sm btn-primary" onclick="downloadChartBlockSVG(${si})">⬇ SVG</button>
+          <button class="btn btn-sm btn-primary" onclick="downloadChartBlockPNG(${si})">⬇ PNG</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+        💡 Edita los valores en esta tabla de dos columnas para actualizar la gráfica en vivo. <strong>Esta tabla no se muestra en el documento final (Vista Previa, PDF, Word y Markdown); en su lugar solo aparece la gráfica.</strong>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">📋 Título de la tabla de datos (solo editor)</label>
+        <input type="text" value="${esc(cb.tableTitle || (isBar ? 'Tabla de datos: Trabajos relevantes por año' : 'Tabla de datos: Trabajos relevantes por tipo de publicación'))}" style="width:100%; font-size:12px;" placeholder="Título de la tabla..." oninput="${p}.tableTitle=this.value" />
+      </div>
+      <table class="data-table" style="margin-bottom:10px;">
+        <tr>
+          <th><input type="text" value="${esc(cb.labelHeader || (isBar ? 'Año' : 'Tipo de publicación'))}" style="width:100%; font-weight:700;" oninput="${p}.labelHeader=this.value; updateChartBlockLive(${si})" /></th>
+          <th style="width:160px"><input type="text" value="${esc(cb.valueHeader || (isBar ? 'Número de artículos' : 'Total'))}" style="width:100%; font-weight:700;" oninput="${p}.valueHeader=this.value; updateChartBlockLive(${si})" /></th>
+          <th style="width:44px"></th>
+        </tr>
+        ${(cb.items || []).map((item, ri) => `
+          <tr>
+            <td><input type="text" value="${esc(item.label)}" style="width:100%" oninput="${p}.items[${ri}].label=this.value; updateChartBlockLive(${si})" /></td>
+            <td><input type="number" min="0" value="${item.value}" style="width:100%" oninput="${p}.items[${ri}].value=Math.max(0, +this.value || 0); updateChartBlockLive(${si})" /></td>
+            <td style="text-align:center;"><button class="btn btn-sm" title="Eliminar fila" onclick="removeChartBlockRow(${si}, ${ri})">🗑</button></td>
+          </tr>
+        `).join("")}
+      </table>
+      <div style="margin-bottom:6px;">
+        <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">🖼 Título de la gráfica en el documento</label>
+        <input type="text" value="${esc(cb.title)}" style="width:100%; font-size:12px;" placeholder="Título de la figura..." oninput="${p}.title=this.value" />
+      </div>
+      <div class="slr-diagram-box" id="chart-block-live-${si}">${generateChartBlockSVG(cb)}</div>
+    </div>
+  `;
+}
+
+function addChartBlockRow(si) {
+  const cb = STATE.document.sections[selectedSection].subSections[si].chartBlock;
+  cb.items = cb.items || [];
+  const nextLabel = cb.type === "pie" ? "Nuevo tipo" : String(2020 + cb.items.length);
+  cb.items.push({ label: nextLabel, value: 0 });
+  renderEditor();
+}
+
+function removeChartBlockRow(si, ri) {
+  const cb = STATE.document.sections[selectedSection].subSections[si].chartBlock;
+  if (!cb || !cb.items) return;
+  cb.items.splice(ri, 1);
+  renderEditor();
+}
+
+function updateChartBlockLive(si) {
+  const host = document.getElementById(`chart-block-live-${si}`);
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (host && sub && sub.chartBlock) {
+    host.innerHTML = generateChartBlockSVG(sub.chartBlock);
+  }
+}
+
+function generateChartBlockSVG(cb) {
+  if (!cb) return "";
+  return cb.type === "pie" ? generatePieChartSVG(cb) : generateBarChartSVG(cb);
+}
+
+function generateBarChartSVG(cb) {
+  const items = (cb.items || []).filter(x => String(x.label || "").trim() !== "");
+  const W = 720, H = 340;
+  const padL = 62, padR = 26, padT = 34, padB = 62;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxVal = Math.max(1, ...items.map(x => Number(x.value) || 0));
+  const niceMax = Math.ceil(maxVal / 5) * 5 || maxVal;
+  const accent = cb.accentColor || "#2563eb";
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+    const val = Math.round(niceMax * f);
+    const y = padT + plotH - f * plotH;
+    return `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${f === 0 ? "#334155" : "#e2e8f0"}" stroke-width="${f === 0 ? 1.4 : 1}" ${f > 0 ? 'stroke-dasharray="4,3"' : ""}/>
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="Inter, sans-serif" fill="#475569">${val}</text>
+    `;
+  }).join("");
+
+  const slot = items.length > 0 ? plotW / items.length : plotW;
+  const barW = Math.min(54, Math.max(18, slot * 0.58));
+  const bars = items.map((it, i) => {
+    const v = Math.max(0, Number(it.value) || 0);
+    const bh = (v / niceMax) * plotH;
+    const cx = padL + slot * i + slot / 2;
+    const x = cx - barW / 2;
+    const y = padT + plotH - bh;
+    return `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${accent}"/>
+      <text x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" font-weight="bold" fill="#0f172a">${v}</text>
+      <text x="${cx.toFixed(1)}" y="${(padT + plotH + 18).toFixed(1)}" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" fill="#334155">${esc(it.label)}</text>
+    `;
+  }).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; max-width:${W}px; margin:0 auto;">
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#334155" stroke-width="1.4"/>
+    ${gridLines}
+    ${bars}
+    <text x="${padL + plotW / 2}" y="${H - 14}" text-anchor="middle" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#334155">${esc(cb.labelHeader || "Año")}</text>
+    <text x="18" y="${padT + plotH / 2}" transform="rotate(-90 18 ${padT + plotH / 2})" text-anchor="middle" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#334155">${esc(cb.valueHeader || "Número de artículos")}</text>
+  </svg>`;
+}
+
+function generatePieChartSVG(cb) {
+  const items = (cb.items || []).filter(x => String(x.label || "").trim() !== "" && (Number(x.value) || 0) > 0);
+  const W = 720, H = 340;
+  const cx = 200, cy = 172, r = 122;
+  const total = items.reduce((acc, x) => acc + (Number(x.value) || 0), 0);
+
+  let slicesSvg = "";
+  if (total <= 0 || items.length === 0) {
+    slicesSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e2e8f0" stroke="#94a3b8"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-family="Inter, sans-serif" fill="#475569">Sin datos</text>`;
+  } else if (items.length === 1) {
+    slicesSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PIE_PALETTE[0]}" stroke="#ffffff" stroke-width="2"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">100%</text>`;
+  } else {
+    let angle = -Math.PI / 2;
+    slicesSvg = items.map((it, i) => {
+      const val = Number(it.value) || 0;
+      const frac = val / total;
+      const sweep = frac * Math.PI * 2;
+      const endAngle = angle + sweep;
+      const x1 = cx + r * Math.cos(angle);
+      const y1 = cy + r * Math.sin(angle);
+      const x2 = cx + r * Math.cos(endAngle);
+      const y2 = cy + r * Math.sin(endAngle);
+      const largeArc = sweep > Math.PI ? 1 : 0;
+      const mid = angle + sweep / 2;
+      const lx = cx + r * 0.65 * Math.cos(mid);
+      const ly = cy + r * 0.65 * Math.sin(mid);
+      const color = PIE_PALETTE[i % PIE_PALETTE.length];
+      const pct = Math.round(frac * 100);
+      angle = endAngle;
+      return `
+        <path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+        ${pct >= 6 ? `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#ffffff">${pct}%</text>` : ""}
+      `;
+    }).join("");
+  }
+
+  const legendStartY = Math.max(46, cy - (items.length * 30) / 2);
+  const legendSvg = items.map((it, i) => {
+    const val = Number(it.value) || 0;
+    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+    const y = legendStartY + i * 30;
+    const color = PIE_PALETTE[i % PIE_PALETTE.length];
+    return `
+      <rect x="374" y="${y - 11}" width="14" height="14" rx="3" fill="${color}"/>
+      <text x="396" y="${y}" font-size="12" font-family="Inter, sans-serif" fill="#0f172a">
+        <tspan font-weight="bold">${esc(it.label)}</tspan>: ${val} (${pct}%)
+      </text>
+    `;
+  }).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; max-width:${W}px; margin:0 auto;">
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    ${slicesSvg}
+    ${legendSvg}
+    <text x="374" y="${Math.min(H - 18, legendStartY + items.length * 30 + 14)}" font-size="11.5" font-family="Inter, sans-serif" font-weight="bold" fill="#334155">Total: ${total} artículos</text>
+  </svg>`;
+}
+
+function downloadChartBlockSVG(si) {
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (!sub || !sub.chartBlock) return;
+  const fname = `grafica_${sub.id}_${sub.chartBlock.type}.svg`;
+  downloadBlob(new Blob([generateChartBlockSVG(sub.chartBlock)], { type: "image/svg+xml" }), fname);
+  setStatus(`✔ Descargado ${fname}`);
+}
+
+function downloadChartBlockPNG(si) {
+  const sub = STATE.document.sections[selectedSection].subSections[si];
+  if (!sub || !sub.chartBlock) return;
+  const fname = `grafica_${sub.id}_${sub.chartBlock.type}.png`;
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([generateChartBlockSVG(sub.chartBlock)], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = 1440; c.height = 680;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    c.toBlob(b => { downloadBlob(b, fname); setStatus(`✔ Descargado ${fname}`); }, "image/png");
+  };
+  img.src = url;
+}
+
+/* ==================== SINCRONIZACIÓN DE RESPUESTAS EN SECCIÓN V CON TABLA 2 ==================== */
+function getResearchQuestionsFromTable2() {
+  const sections = (STATE && STATE.document && STATE.document.sections) ? STATE.document.sections : [];
+  let rqTable = null;
+  for (const sec of sections) {
+    for (const t of (sec.tables || [])) {
+      if (t.id === "tbl-2" || /tabla\s*2|preguntas\s+de\s+investigaci/i.test(t.caption || "")) {
+        rqTable = t; break;
+      }
+    }
+    if (rqTable) break;
+    for (const sub of (sec.subSections || [])) {
+      for (const t of (sub.tables || [])) {
+        if (t.id === "tbl-2" || /tabla\s*2|preguntas\s+de\s+investigaci/i.test(t.caption || "")) {
+          rqTable = t; break;
+        }
+      }
+      if (rqTable) break;
+    }
+    if (rqTable) break;
+  }
+  if (!rqTable || !Array.isArray(rqTable.rows)) return [];
+  return rqTable.rows
+    .map((row, idx) => ({
+      code: String((row && row[0]) || "").trim() || `RQ${idx + 1}`,
+      description: String((row && row[1]) || "").trim()
+    }))
+    .filter(q => q.code || q.description);
+}
+
+function upgradeLegacySectionV() {
+  if (!STATE || !STATE.document || !Array.isArray(STATE.document.sections)) return;
+  const secV = STATE.document.sections.find(s => s.code === "V" || s.id === "sec-5");
+  if (!secV || !Array.isArray(secV.subSections)) return;
+  const combinedIdx = secV.subSections.findIndex(s => /AÑO\s+Y\s+TIPO\s+DE\s+PUBLICACI/i.test(s.title || ""));
+  if (combinedIdx >= 0) {
+    const oldSub = secV.subSections[combinedIdx];
+    const subYear = {
+      id: "sub-5a",
+      code: "A.",
+      title: "TRABAJOS RELEVANTES POR AÑO",
+      guidanceHint: "Redacta el análisis temporal y edita la tabla de datos inferior para generar la gráfica de barras (la tabla no se muestra en el documento).",
+      body: oldSub.body || "",
+      tables: oldSub.tables || [],
+      figures: oldSub.figures || [],
+      chartBlock: {
+        type: "bar",
+        tableTitle: "Tabla de datos: Trabajos relevantes por año de publicación (no visible en el documento)",
+        title: "FIGURA 3. Número de artículos relevantes por año de publicación.",
+        labelHeader: "Año",
+        valueHeader: "Número de artículos",
+        accentColor: "#2563eb",
+        items: [
+          { label: "2014", value: 6 }, { label: "2015", value: 9 }, { label: "2016", value: 12 },
+          { label: "2017", value: 15 }, { label: "2018", value: 19 }, { label: "2019", value: 17 }, { label: "2020", value: 19 }
+        ]
+      }
+    };
+    const subType = {
+      id: "sub-5b",
+      code: "B.",
+      title: "TRABAJOS RELEVANTES TIPO DE PUBLICACIÓN",
+      guidanceHint: "Describe la distribución por tipo de publicación y edita la tabla | Tipo de publicación | Total | para generar la gráfica de pastel (la tabla no se muestra en el documento).",
+      body: "En cuanto al tipo de publicación, predominan los artículos de revista, seguidos por actas de congresos y capítulos de libro.",
+      tables: [],
+      figures: [],
+      chartBlock: {
+        type: "pie",
+        tableTitle: "Tabla de datos: Trabajos relevantes por tipo de publicación (no visible en el documento)",
+        title: "FIGURA 4. Distribución de artículos relevantes por tipo de publicación.",
+        labelHeader: "Tipo de publicación",
+        valueHeader: "Total",
+        accentColor: "#2563eb",
+        items: [
+          { label: "Revista científica", value: 57 }, { label: "Congreso internacional", value: 24 },
+          { label: "Libro / Capítulo", value: 13 }, { label: "Otros / Reportes", value: 3 }
+        ]
+      }
+    };
+    secV.subSections.splice(combinedIdx, 1, subYear, subType);
+  }
+}
+
+function syncRQResultSections(rerender = false) {
+  upgradeLegacySectionV();
+  if (!STATE || !STATE.document || !Array.isArray(STATE.document.sections)) return;
+  const rqs = getResearchQuestionsFromTable2();
+  if (rqs.length === 0) return;
+  const secV = STATE.document.sections.find(s => s.code === "V" || s.id === "sec-5");
+  if (!secV) return;
+
+  const existing = secV.subSections || [];
+  const baseSubs = existing.filter(s => !s.rqCode && !/^RESPUESTAS?\s+A\s+RQ/i.test(s.title || ""));
+  const oldByCode = {};
+  for (const s of existing) {
+    if (s.rqCode) oldByCode[s.rqCode.toUpperCase()] = s;
+  }
+
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const rqSubs = rqs.map((q, idx) => {
+    const key = q.code.toUpperCase();
+    const prev = oldByCode[key];
+    const letterIdx = baseSubs.length + idx;
+    const codeLabel = letterIdx < letters.length ? `${letters[letterIdx]}.` : `${letterIdx + 1}.`;
+    return {
+      id: prev ? prev.id : `sub-5-${q.code.toLowerCase().replace(/[^a-z0-9]/g, "")}-${idx + 1}`,
+      code: codeLabel,
+      title: `RESPUESTA A ${q.code}`,
+      guidanceHint: q.description ? `${q.code}: ${q.description}` : `Redacta los hallazgos y evidencia que responden a ${q.code}.`,
+      body: prev ? prev.body : "",
+      tables: prev ? (prev.tables || []) : [],
+      figures: prev ? (prev.figures || []) : [],
+      rqCode: q.code
+    };
+  });
+
+  secV.subSections = [...baseSubs, ...rqSubs];
+  syncRQDiscussionSections(false);
+  if (rerender) {
+    renderEditor();
+    setStatus(`✔ Sección V sincronizada con ${rqs.length} pregunta(s) de TABLA 2.`);
+  }
+}
+
+function syncRQDiscussionSections(rerender = false) {
+  if (!STATE || !STATE.document || !Array.isArray(STATE.document.sections)) return;
+  const rqs = getResearchQuestionsFromTable2();
+  const secVI = STATE.document.sections.find(s => s.code === "VI" || s.id === "sec-6");
+  if (!secVI) return;
+
+  if (/^DISCUSI[ÓO]N\s+Y\s+AMENAZAS/i.test(secVI.title || "")) {
+    secVI.title = "DISCUSIÓN DE LOS HALLAZGOS DEL ESTADO DEL ARTE";
+  }
+
+  const existing = secVI.subSections || [];
+  const oldByCode = {};
+  for (const s of existing) {
+    if (s.rqCode) oldByCode[s.rqCode.toUpperCase()] = s;
+  }
+
+  const findSub = (id, titleRe) => existing.find(s => s.id === id || titleRe.test(s.title || ""));
+  const oldThreats = findSub("sub-6-threats", /^AMENAZAS\s+A\s+LA\s+VALIDEZ$/i) || findSub("sub-6a", /^AMENAZAS\s+A\s+LA\s+VALIDEZ$/i);
+  const oldT1 = findSub("sub-6-threats-1", /^ESTRATEGIA\s+DE\s+B[ÚU]SQUEDA$/i);
+  const oldT2 = findSub("sub-6-threats-2", /^SELECCI[ÓO]N\s+DE\s+ESTUDIOS$/i);
+  const oldT3 = findSub("sub-6-threats-3", /^EXTRACCI[ÓO]N\s+DE\s+DATOS$/i);
+
+  const reservedIds = new Set([
+    oldThreats && oldThreats.id,
+    oldT1 && oldT1.id,
+    oldT2 && oldT2.id,
+    oldT3 && oldT3.id
+  ].filter(Boolean));
+  const customSubs = existing.filter(s => !s.rqCode && !reservedIds.has(s.id) && !/^HALLAZGOS\s+RELACIONADOS\s+CON\s+RQ/i.test(s.title || ""));
+
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const rqSubs = rqs.map((q, idx) => {
+    const key = q.code.toUpperCase();
+    const prev = oldByCode[key];
+    const codeLabel = idx < letters.length ? `${letters[idx]}.` : `${idx + 1}.`;
+    return {
+      id: prev ? prev.id : `sub-6-${q.code.toLowerCase().replace(/[^a-z0-9]/g, "")}-${idx + 1}`,
+      code: codeLabel,
+      title: `HALLAZGOS RELACIONADOS CON ${q.code}`,
+      guidanceHint: q.description ? `${q.code}: ${q.description}` : `Discute los hallazgos del estado del arte relacionados con ${q.code}.`,
+      body: prev ? prev.body : "",
+      tables: prev ? (prev.tables || []) : [],
+      figures: prev ? (prev.figures || []) : [],
+      rqCode: q.code
+    };
+  });
+
+  const threatsIdx = rqSubs.length;
+  const threatsCode = threatsIdx < letters.length ? `${letters[threatsIdx]}.` : `${threatsIdx + 1}.`;
+
+  const threatsMain = {
+    id: "sub-6-threats",
+    code: threatsCode,
+    title: "AMENAZAS A LA VALIDEZ",
+    guidanceHint: "Introduce las amenazas a la validez de la revisión y detalla cada una en las subsecciones 1), 2) y 3).",
+    body: oldThreats ? oldThreats.body : "Con el fin de garantizar el rigor metodológico, se identificaron y mitigaron las amenazas a la validez en la estrategia de búsqueda, selección de estudios y extracción de datos.",
+    tables: oldThreats ? (oldThreats.tables || []) : [],
+    figures: oldThreats ? (oldThreats.figures || []) : []
+  };
+  const threat1 = {
+    id: "sub-6-threats-1",
+    code: "1)",
+    title: "ESTRATEGIA DE BÚSQUEDA",
+    guidanceHint: "Amenazas y mitigación respecto a palabras clave, cadena booleana y bases de datos.",
+    body: oldT1 ? oldT1.body : "",
+    tables: oldT1 ? (oldT1.tables || []) : [],
+    figures: oldT1 ? (oldT1.figures || []) : []
+  };
+  const threat2 = {
+    id: "sub-6-threats-2",
+    code: "2)",
+    title: "SELECCIÓN DE ESTUDIOS",
+    guidanceHint: "Amenazas y mitigación respecto a criterios de exclusión (E1–E4), revisión por pares y Kappa de Cohen.",
+    body: oldT2 ? oldT2.body : "",
+    tables: oldT2 ? (oldT2.tables || []) : [],
+    figures: oldT2 ? (oldT2.figures || []) : []
+  };
+  const threat3 = {
+    id: "sub-6-threats-3",
+    code: "3)",
+    title: "EXTRACCIÓN DE DATOS",
+    guidanceHint: "Amenazas y mitigación respecto al formulario de extracción y verificación cruzada entre autores.",
+    body: oldT3 ? oldT3.body : "",
+    tables: oldT3 ? (oldT3.tables || []) : [],
+    figures: oldT3 ? (oldT3.figures || []) : []
+  };
+
+  secVI.subSections = [...rqSubs, threatsMain, threat1, threat2, threat3, ...customSubs];
+  if (rerender) {
+    renderEditor();
+    setStatus(`✔ Sección VI sincronizada con ${rqs.length} pregunta(s) de TABLA 2 (Amenazas: ${threatsCode}).`);
+  }
 }
 
 function renderSLRDiagramGenerator(sub, si) {
@@ -665,7 +1089,7 @@ function renderSectionTables(container, subIdx) {
       </div>
       <table class="data-table">
         <tr>${t.headers.map((h, ci) => `<th><input type="text" value="${esc(h)}" style="width:100%" oninput="${targetExpr}.tables[${ti}].headers[${ci}]=this.value" /></th>`).join("")}</tr>
-        ${t.rows.map((row, ri) => `<tr>${row.map((cell, ci) => `<td><input type="text" value="${esc(cell)}" style="width:100%" oninput="${targetExpr}.tables[${ti}].rows[${ri}][${ci}]=this.value; updateSLRDiagramLive(); refreshAnalysis()" /></td>`).join("")}</tr>`).join("")}
+        ${t.rows.map((row, ri) => `<tr>${row.map((cell, ci) => `<td><input type="text" value="${esc(cell)}" style="width:100%" oninput="${targetExpr}.tables[${ti}].rows[${ri}][${ci}]=this.value; updateSLRDiagramLive(); syncRQResultSections(false); refreshAnalysis()" /></td>`).join("")}</tr>`).join("")}
       </table>
     </div>
   `).join("");
@@ -725,7 +1149,13 @@ function renderStatsAndLinter() {
   `).join("");
 }
 
-function selectSection(idx) { selectedSection = idx; renderEditor(); }
+function selectSection(idx) {
+  selectedSection = idx;
+  const sec = STATE && STATE.document && STATE.document.sections[idx];
+  if (sec && sec.code === "V") syncRQResultSections(false);
+  if (sec && sec.code === "VI") syncRQDiscussionSections(false);
+  renderEditor();
+}
 function appendText(txt) {
   const sec = STATE.document.sections[selectedSection];
   sec.body += txt;
@@ -750,6 +1180,7 @@ function addTableRowAt(subIdx, ti) {
   const host = subIdx < 0 ? STATE.document.sections[selectedSection] : STATE.document.sections[selectedSection].subSections[subIdx];
   const t = host.tables[ti];
   t.rows.push(t.headers.map(() => ""));
+  syncRQResultSections(false);
   renderEditor();
 }
 function addTableColAt(subIdx, ti) {
@@ -1333,7 +1764,22 @@ async function collectExportImages() {
       images.push({ key: "exclusion_chart", filename: "figura2_totales_exclusiones.png", dataUrl: excPng });
     }
   }
-  // 3. Lienzo Excalidraw actual
+  // 3. Gráficas de barras (por año) y pastel (por tipo) en subsecciones
+  for (const sec of STATE.document.sections) {
+    for (const sub of (sec.subSections || [])) {
+      if (sub.chartBlock) {
+        const cPng = await svgStringToPngDataURL(generateChartBlockSVG(sub.chartBlock), 1440, 680);
+        if (cPng) {
+          images.push({
+            key: `chart_${sub.id}`,
+            filename: `grafica_${sub.id}_${sub.chartBlock.type}.png`,
+            dataUrl: cPng
+          });
+        }
+      }
+    }
+  }
+  // 4. Lienzo Excalidraw actual
   drawExcalidrawCanvas();
   const excCanvas = document.getElementById("excalidraw-canvas");
   if (excCanvas) {
@@ -1513,6 +1959,7 @@ function renderArticlePreview() {
       ) : ""}
       ${sub.hasSlrDiagram ? `<div style="margin:12px 0; text-align:center;">${generateSLRDiagramSVG()}<div class="paper-caption">FIGURA 1. Diagrama del procedimiento de búsqueda para la ejecución de la SLR.</div></div>` : ""}
       ${sub.exclusionDesign ? `<div style="margin:12px 0; text-align:center;">${generateExclusionChartSVG(sub.exclusionDesign)}<div class="paper-caption">${esc(sub.exclusionDesign.title)}</div></div>` : ""}
+      ${sub.chartBlock ? `<div style="margin:12px 0; text-align:center;">${generateChartBlockSVG(sub.chartBlock)}<div class="paper-caption">${esc(sub.chartBlock.title)}</div></div>` : ""}
       ${(sub.tables || []).map(renderTblHtml).join("")}
       ${renderFigsHtml(sub.figures)}
     `).join("")}
@@ -1543,6 +1990,7 @@ async function loadProjectJSON(ev) {
   const f = ev.target.files[0]; if (!f) return;
   STATE = JSON.parse(await f.text());
   currentProjectFilename = f.name;
+  syncRQResultSections(false);
   renderAll();
   setStatus(`📂 Proyecto cargado: ${f.name}`);
 }

@@ -221,6 +221,11 @@ func buildDocumentXML(
 					embedImg(img, sub.ExclusionDesign.Title)
 				}
 			}
+			if sub.ChartBlock != nil {
+				if img, ok := ResolveImage(images, "chart_"+sub.ID, ""); ok {
+					embedImg(img, sub.ChartBlock.Title)
+				}
+			}
 			for _, tbl := range sub.Tables {
 				writeTbl(tbl)
 			}

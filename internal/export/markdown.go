@@ -146,6 +146,12 @@ func buildMarkdownWithImages(
 					fmt.Fprintf(&b, "![%s](images/%s)\n*%s*\n\n", sub.ExclusionDesign.Title, img.Filename, sub.ExclusionDesign.Title)
 				}
 			}
+			if sub.ChartBlock != nil {
+				if img, ok := ResolveImage(images, "chart_"+sub.ID, ""); ok {
+					used = append(used, img)
+					fmt.Fprintf(&b, "![%s](images/%s)\n*%s*\n\n", sub.ChartBlock.Title, img.Filename, sub.ChartBlock.Title)
+				}
+			}
 			for _, tbl := range sub.Tables {
 				writeTable(tbl)
 			}

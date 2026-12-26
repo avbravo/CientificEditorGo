@@ -58,6 +58,24 @@ type ExclusionFlowDesigner struct {
 	AccentColor     string `json:"accentColor"`
 }
 
+// ChartDataItem representa una fila de datos (etiqueta y valor) para gráficas de barras o pastel.
+type ChartDataItem struct {
+	Label string `json:"label"`
+	Value int    `json:"value"`
+}
+
+// ChartBlock configura una gráfica de barras o de pastel generada desde una tabla editable en el editor
+// (en el documento final y exportaciones solo se muestra la gráfica, no la tabla de entrada).
+type ChartBlock struct {
+	Type        string          `json:"type"` // "bar" | "pie"
+	TableTitle  string          `json:"tableTitle"`
+	Title       string          `json:"title"`
+	LabelHeader string          `json:"labelHeader"`
+	ValueHeader string          `json:"valueHeader"`
+	AccentColor string          `json:"accentColor"`
+	Items       []ChartDataItem `json:"items"`
+}
+
 // SubSection representa una sub-área estructurada dentro de una sección (ej. A. TRABAJOS RELACIONADOS, 1) PALABRAS CLAVE).
 type SubSection struct {
 	ID              string                 `json:"id"`
@@ -71,6 +89,8 @@ type SubSection struct {
 	HasSLRDiagram   bool                   `json:"hasSlrDiagram,omitempty"`
 	HasDataSources  bool                   `json:"hasDataSources,omitempty"`
 	ExclusionDesign *ExclusionFlowDesigner `json:"exclusionDesign,omitempty"`
+	ChartBlock      *ChartBlock            `json:"chartBlock,omitempty"`
+	RQCode          string                 `json:"rqCode,omitempty"`
 }
 
 type ArticleSection struct {
@@ -343,26 +363,87 @@ func NewIEEESLRTemplate() ScientificDocument {
 				ID:           "sec-5",
 				Code:         "V",
 				Title:        "RESULTADOS",
-				GuidanceHint: "Trabajos relevantes por año, tipo de publicación y respuestas detalladas a RQ1, RQ2 (FR/NFR) y RQ3.",
-				Body:         "Esta sección presenta los resultados bibliométricos y las respuestas a cada pregunta de investigación planteada.",
+				GuidanceHint: "Trabajos relevantes por año (gráfica de barras), por tipo de publicación (gráfica de pastel) y una subsección individual para cada pregunta definida en TABLA 2.",
+				Body:         "Esta sección presenta los resultados bibliométricos por año y tipo de publicación, seguidos de las respuestas detalladas a cada pregunta de investigación definida en la Tabla 2.",
 				SubSections: []SubSection{
 					{
 						ID:           "sub-5a",
 						Code:         "A.",
-						Title:        "TRABAJOS RELEVANTES POR AÑO Y TIPO DE PUBLICACIÓN",
-						GuidanceHint: "Describe tendencias temporales y distribución entre revistas, congresos y libros.",
-						Body:         "Predominan los artículos de revista (57), seguidos de actas de congresos (24) y libros (13), con un crecimiento sostenido desde 2014.",
+						Title:        "TRABAJOS RELEVANTES POR AÑO",
+						GuidanceHint: "Redacta el análisis temporal y edita la tabla de datos inferior para generar la gráfica de barras (en el documento final solo se muestra la gráfica).",
+						Body:         "El análisis temporal evidencia un crecimiento sostenido en el número de publicaciones relevantes desde 2014, impulsado por la adopción de sensores IoT, plataformas de big data y arquitecturas orientadas a servicios para eficiencia energética en edificios.",
 						Tables:       []TableBlock{},
 						Figures:      []FigureBlock{},
+						ChartBlock: &ChartBlock{
+							Type:        "bar",
+							TableTitle:  "Tabla de datos: Trabajos relevantes por año de publicación (no visible en el documento)",
+							Title:       "FIGURA 3. Número de artículos relevantes por año de publicación.",
+							LabelHeader: "Año",
+							ValueHeader: "Número de artículos",
+							AccentColor: "#2563eb",
+							Items: []ChartDataItem{
+								{Label: "2014", Value: 6},
+								{Label: "2015", Value: 9},
+								{Label: "2016", Value: 12},
+								{Label: "2017", Value: 15},
+								{Label: "2018", Value: 19},
+								{Label: "2019", Value: 17},
+								{Label: "2020", Value: 19},
+							},
+						},
 					},
 					{
 						ID:           "sub-5b",
 						Code:         "B.",
-						Title:        "RESPUESTAS A RQ1, RQ2 Y RQ3",
-						GuidanceHint: "Sintetiza las 5V de Big Data (RQ1), los FR1–FR8 y NFR1–NFR6 (RQ2) y las implementaciones SOA/MSA (RQ3).",
-						Body:         "- **RQ1:** Volumen, Velocidad, Variedad, Valor y Veracidad [4], [5].\n- **RQ2:** Destacan los NFR de Escalabilidad (76%) e Interoperabilidad (72%).\n- **RQ3:** 67% implementa SOA como middleware y 33% como servicios web, emergiendo microservicios (MSA) [7].",
+						Title:        "TRABAJOS RELEVANTES TIPO DE PUBLICACIÓN",
+						GuidanceHint: "Describe la distribución por tipo de publicación y edita la tabla | Tipo de publicación | Total | para generar la gráfica de pastel (la tabla no se muestra en el documento).",
+						Body:         "En cuanto al tipo de publicación, predominan los artículos publicados en revistas científicas indexadas, seguidos por actas de congresos internacionales y capítulos de libros especializados.",
 						Tables:       []TableBlock{},
 						Figures:      []FigureBlock{},
+						ChartBlock: &ChartBlock{
+							Type:        "pie",
+							TableTitle:  "Tabla de datos: Trabajos relevantes por tipo de publicación (no visible en el documento)",
+							Title:       "FIGURA 4. Distribución de artículos relevantes por tipo de publicación.",
+							LabelHeader: "Tipo de publicación",
+							ValueHeader: "Total",
+							AccentColor: "#2563eb",
+							Items: []ChartDataItem{
+								{Label: "Revista científica", Value: 57},
+								{Label: "Congreso internacional", Value: 24},
+								{Label: "Libro / Capítulo", Value: 13},
+								{Label: "Otros / Reportes", Value: 3},
+							},
+						},
+					},
+					{
+						ID:           "sub-5-rq1",
+						Code:         "C.",
+						Title:        "RESPUESTA A RQ1",
+						GuidanceHint: "RQ1: ¿Qué características representan mejor una arquitectura que permite la gestión y aplicación de big data a la gestión energética de edificios?",
+						Body:         "Los estudios primarios destacan las 5V de Big Data (Volumen, Velocidad, Variedad, Valor y Veracidad) [4], [5], integradas mediante capas de ingesta en tiempo real, almacenamiento distribuido y analítica predictiva.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ1",
+					},
+					{
+						ID:           "sub-5-rq2",
+						Code:         "D.",
+						Title:        "RESPUESTA A RQ2",
+						GuidanceHint: "RQ2: ¿Cuáles son los requerimientos funcionales y no funcionales para los tipos de arquitecturas de software utilizados en la gestión energética de edificios?",
+						Body:         "Se identificaron requerimientos funcionales (FR1–FR8: monitoreo, control, almacenamiento, analítica, alertas e interoperabilidad) y no funcionales (NFR1–NFR6), destacando Escalabilidad (76%) e Interoperabilidad (72%).",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ2",
+					},
+					{
+						ID:           "sub-5-rq3",
+						Code:         "E.",
+						Title:        "RESPUESTA A RQ3",
+						GuidanceHint: "RQ3: ¿Qué implementaciones de arquitecturas de software orientadas a servicios se han desarrollado para la eficiencia energética de edificios?",
+						Body:         "El 67% de los estudios implementa SOA mediante capas middleware y el 33% mediante servicios web REST/SOAP, emergiendo los microservicios (MSA) como evolución versátil y desacoplada [7].",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ3",
 					},
 				},
 				Tables:  []TableBlock{},
@@ -371,16 +452,73 @@ func NewIEEESLRTemplate() ScientificDocument {
 			{
 				ID:           "sec-6",
 				Code:         "VI",
-				Title:        "DISCUSIÓN Y AMENAZAS A LA VALIDEZ",
-				GuidanceHint: "Discute los hallazgos por cada RQ y las amenazas a la validez (Estrategia de búsqueda, Selección, Extracción).",
-				Body:         "La convergencia entre SOA y microservicios (MSA) [7] resuelve la brecha de versatilidad identificada en la literatura.",
+				Title:        "DISCUSIÓN DE LOS HALLAZGOS DEL ESTADO DEL ARTE",
+				GuidanceHint: "Una subsección de hallazgos por cada pregunta de TABLA 2 (A., B., C., ...) seguida de Amenazas a la Validez (1) Estrategia de búsqueda, 2) Selección de estudios, 3) Extracción de datos).",
+				Body:         "Esta sección analiza críticamente los hallazgos del estado del arte para cada pregunta de investigación y discute las amenazas a la validez de la revisión sistemática.",
 				SubSections: []SubSection{
 					{
-						ID:           "sub-6a",
+						ID:           "sub-6-rq1",
+						Code:         "A.",
+						Title:        "HALLAZGOS RELACIONADOS CON RQ1",
+						GuidanceHint: "RQ1: ¿Qué características representan mejor una arquitectura que permite la gestión y aplicación de big data a la gestión energética de edificios?",
+						Body:         "El análisis del estado del arte evidencia que la integración de big data en edificios inteligentes exige soportar de forma equilibrada las 5V (Volumen, Velocidad, Variedad, Valor y Veracidad) [4], [5], evitando arquitecturas monolíticas que limitan la escalabilidad.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ1",
+					},
+					{
+						ID:           "sub-6-rq2",
+						Code:         "B.",
+						Title:        "HALLAZGOS RELACIONADOS CON RQ2",
+						GuidanceHint: "RQ2: ¿Cuáles son los requerimientos funcionales y no funcionales para los tipos de arquitecturas de software utilizados en la gestión energética de edificios?",
+						Body:         "Los requerimientos funcionales y no funcionales más críticos coinciden en la interoperabilidad multiprotocolo, la escalabilidad horizontal y la versatilidad para incorporar nuevos dispositivos IoT y módulos de analítica sin interrumpir la operación.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ2",
+					},
+					{
+						ID:           "sub-6-rq3",
+						Code:         "C.",
+						Title:        "HALLAZGOS RELACIONADOS CON RQ3",
+						GuidanceHint: "RQ3: ¿Qué implementaciones de arquitecturas de software orientadas a servicios se han desarrollado para la eficiencia energética de edificios?",
+						Body:         "La convergencia entre arquitecturas orientadas a servicios (SOA) y microservicios (MSA) [7] resuelve la brecha de versatilidad identificada en la literatura, facilitando el despliegue independiente y la evolución modular de servicios energéticos.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+						RQCode:       "RQ3",
+					},
+					{
+						ID:           "sub-6-threats",
 						Code:         "D.",
 						Title:        "AMENAZAS A LA VALIDEZ",
-						GuidanceHint: "Mitigación de sesgos en estrategia de búsqueda, selección de estudios y extracción de datos.",
-						Body:         "- **Estrategia de búsqueda:** mitigada consultando 7 bases de datos indexadas.\n- **Selección de estudios:** doble revisión independiente con índice Kappa de Cohen.\n- **Extracción de datos:** verificación cruzada por consenso entre autores.",
+						GuidanceHint: "Introduce las principales amenazas a la validez del estudio y cómo se mitigaron en las tres subsecciones siguientes.",
+						Body:         "Con el fin de garantizar el rigor metodológico y la reproducibilidad de la revisión sistemática, se identificaron y mitigaron las posibles amenazas a la validez asociadas a la estrategia de búsqueda, la selección de estudios y la extracción de datos.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+					},
+					{
+						ID:           "sub-6-threats-1",
+						Code:         "1)",
+						Title:        "ESTRATEGIA DE BÚSQUEDA",
+						GuidanceHint: "Describe las posibles amenazas en palabras clave, cadena booleana y cobertura de bases de datos, junto con su mitigación.",
+						Body:         "Para mitigar el riesgo de omitir estudios relevantes por variaciones terminológicas, la cadena de búsqueda se construyó a partir de sinónimos consolidados del estado del arte y se ejecutó en siete bases de datos científicas de alto impacto, complementada con snowballing.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+					},
+					{
+						ID:           "sub-6-threats-2",
+						Code:         "2)",
+						Title:        "SELECCIÓN DE ESTUDIOS",
+						GuidanceHint: "Describe cómo se mitigó el sesgo de selección (criterios E1–E4, revisión independiente por pares, índice Kappa de Cohen).",
+						Body:         "Para reducir la subjetividad durante el prefiltrado y la lectura de texto completo, se aplicaron criterios de exclusión explícitos (E1–E4) evaluados de forma independiente por los revisores, midiendo la concordancia mediante el índice Kappa de Cohen y resolviendo discrepancias por consenso.",
+						Tables:       []TableBlock{},
+						Figures:      []FigureBlock{},
+					},
+					{
+						ID:           "sub-6-threats-3",
+						Code:         "3)",
+						Title:        "EXTRACCIÓN DE DATOS",
+						GuidanceHint: "Describe cómo se mitigaron errores o inconsistencias al extraer datos de los estudios primarios.",
+						Body:         "Para prevenir sesgos e inconsistencias durante la extracción de datos, se utilizó un formulario estructurado alineado con las preguntas de investigación y se realizó una verificación cruzada entre los autores sobre los registros extraídos.",
 						Tables:       []TableBlock{},
 						Figures:      []FigureBlock{},
 					},
